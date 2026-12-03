@@ -85,7 +85,6 @@
         max-width: 100% !important;
       }
     }
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -118,21 +117,17 @@
     const LANG_KEY = "multi_madrasa_lang_v1";
     const CLOUD_DOC_PATH = ["multi_madrasa_system", "primary_state"];
 
-    // =========================================================================
-    // TRANSLATIONS (ENGLISH & MALAYALAM)
-    // =========================================================================
     const I18N = {
       en: {
         appName: "Markaz Al-Nur Multi-Madrasa",
         appSubtitle: "Centralized Management & Result Portal",
-        masterPortal: "Master Admin Portal",
+        masterPortal: "Central Management Portal",
         madrasaPortal: "Madrasa Admin Portal",
         publicResultPortal: "Public Result Portal",
         login: "Sign In",
         logout: "Sign Out",
         username: "Username / Admin ID",
         password: "Password",
-        selectRoleHint: "Quick Demo Credentials",
         dashboard: "Dashboard",
         madrasas: "Manage Madrasas",
         allStudents: "All Madrasa Students",
@@ -140,7 +135,7 @@
         systemDesign: "System & DB Design",
         students: "Students",
         classes: "Classes & Divisions",
-        attendance: "Attendance",
+        attendance: "Hajar (Attendance)",
         examinations: "Examinations",
         marksEntry: "Marks Entry",
         results: "Results & Marksheets",
@@ -158,9 +153,6 @@
         cancel: "Cancel",
         active: "Active",
         inactive: "Inactive",
-        present: "Present",
-        absent: "Absent",
-        leave: "Leave",
         pass: "PASSED",
         fail: "FAILED",
         published: "Published",
@@ -169,8 +161,10 @@
         activeStudents: "Active Students",
         teachers: "Teachers (Muallims)",
         totalMadrasas: "Managed Madrasas",
+        totalHajar: "Total Hajar",
+        studentHajar: "Student Hajar",
         invalidCredentials: "Invalid username or password.",
-        madrasaInactive: "This Madrasa account is currently deactivated by Master Admin.",
+        madrasaInactive: "This Madrasa account is currently deactivated.",
         resultNotFound: "Invalid Admission Number or Date of Birth.",
         resultUnpublished: "Examination results for this student/exam are not published yet.",
         langToggle: "മലയാളം"
@@ -178,14 +172,13 @@
       ml: {
         appName: "മർകസ് അന്നൂർ മൾട്ടി-മദ്രസ",
         appSubtitle: "കേന്ദ്രീകൃത മാനേജ്‌മെന്റ് & റിസൾട്ട് പോർട്ടൽ",
-        masterPortal: "മാസ്റ്റർ അഡ്മിൻ പോർട്ടൽ",
+        masterPortal: "കേന്ദ്ര മാനേജ്‌മെന്റ് പോർട്ടൽ",
         madrasaPortal: "മദ്രസ അഡ്മിൻ പോർട്ടൽ",
         publicResultPortal: "പൊതു റിസൾട്ട് പോർട്ടൽ",
         login: "ലോഗിൻ ചെയ്യുക",
         logout: "ലോഗ് ഔട്ട്",
         username: "യൂസർനെയിം / അഡ്മിൻ ഐഡി",
         password: "പാസ്‌വേഡ്",
-        selectRoleHint: "ഡെമോ ലോഗിൻ വിവരങ്ങൾ",
         dashboard: "ഡാഷ്‌ബോർഡ്",
         madrasas: "മദ്രസകൾ",
         allStudents: "എല്ലാ വിദ്യാർത്ഥികളും",
@@ -193,7 +186,7 @@
         systemDesign: "സിസ്റ്റം & DB ഘടന",
         students: "വിദ്യാർത്ഥികൾ",
         classes: "ക്ലാസ്സുകളും ഡിവിഷനുകളും",
-        attendance: "ഹാജർ നില (Attendance)",
+        attendance: "ഹാജർ (Hajar)",
         examinations: "പരീക്ഷകൾ",
         marksEntry: "മാർക്ക് എൻട്രി",
         results: "ഫലങ്ങളും മാർക്ക് ലിസ്റ്റും",
@@ -211,9 +204,6 @@
         cancel: "റദ്ദാക്കുക",
         active: "സജീവം",
         inactive: "നിർജ്ജീവം",
-        present: "ഹാജർ",
-        absent: "ഹാജരില്ല",
-        leave: "ലീവ്",
         pass: "വിജയിച്ചു (PASS)",
         fail: "പരാജയപ്പെട്ടു (FAIL)",
         published: "പ്രസിദ്ധീകരിച്ചു",
@@ -222,17 +212,16 @@
         activeStudents: "സജീവ വിദ്യാർത്ഥികൾ",
         teachers: "അധ്യാപകർ (മുഅല്ലിംസ്)",
         totalMadrasas: "മദ്രസകൾ",
+        totalHajar: "ആകെ ഹാജർ (Total Hajar)",
+        studentHajar: "വിദ്യാർത്ഥി ഹാജർ (Student Hajar)",
         invalidCredentials: "യൂസർനെയിം അല്ലെങ്കിൽ പാസ്‌വേഡ് തെറ്റാണ്.",
-        madrasaInactive: "ഈ മദ്രസ അക്കൗണ്ട് മാസ്റ്റർ അഡ്മിൻ താൽക്കാലികമായി നിർത്തിവച്ചിരിക്കുകയാണ്.",
+        madrasaInactive: "ഈ മദ്രസ അക്കൗണ്ട് നിലവിൽ നിർത്തിവച്ചിരിക്കുകയാണ്.",
         resultNotFound: "Invalid Admission Number or Date of Birth.",
         resultUnpublished: "ഈ പരീക്ഷയുടെ ഫലം നിലവിൽ പ്രസിദ്ധീകരിച്ചിട്ടില്ല.",
         langToggle: "English"
       }
     };
 
-    // =========================================================================
-    // INITIAL SEED DATABASE (MULTI-TENANT ISOLATED BY madrasaId)
-    // =========================================================================
     function createSeedData() {
       return {
         academicYears: [
@@ -242,7 +231,7 @@
         masterAdmin: {
           username: "superadmin",
           password: "123",
-          fullName: "Janab Abdul Latheef Baqavi (Super Admin)"
+          fullName: "Janab Abdul Latheef Baqavi"
         },
         madrasas: [
           {
@@ -258,6 +247,7 @@
             adminUsername: "madrasa1",
             adminPassword: "123",
             teachersCount: 14,
+            totalHajar: 120,
             active: true,
             currentAcademicYear: "2025-2026"
           },
@@ -274,6 +264,7 @@
             adminUsername: "madrasa2",
             adminPassword: "123",
             teachersCount: 11,
+            totalHajar: 115,
             active: true,
             currentAcademicYear: "2025-2026"
           }
@@ -300,6 +291,7 @@
             phone: "9847111001",
             admissionDate: "2023-06-02",
             academicYear: "2025-2026",
+            studentHajar: 112,
             status: "Active",
             photo: ""
           },
@@ -318,6 +310,7 @@
             phone: "9847111002",
             admissionDate: "2023-06-05",
             academicYear: "2025-2026",
+            studentHajar: 116,
             status: "Active",
             photo: ""
           },
@@ -336,6 +329,7 @@
             phone: "9847111003",
             admissionDate: "2021-06-01",
             academicYear: "2025-2026",
+            studentHajar: 108,
             status: "Active",
             photo: ""
           },
@@ -354,6 +348,7 @@
             phone: "9847222001",
             admissionDate: "2023-06-03",
             academicYear: "2025-2026",
+            studentHajar: 110,
             status: "Active",
             photo: ""
           },
@@ -372,6 +367,7 @@
             phone: "9847222002",
             admissionDate: "2020-06-10",
             academicYear: "2025-2026",
+            studentHajar: 104,
             status: "Active",
             photo: ""
           },
@@ -381,7 +377,7 @@
             admissionNo: "RSM-203",
             fullName: "Zainab Fida K.",
             dob: "2011-12-28",
-            fatherName: " Ashraf K.",
+            fatherName: "Ashraf K.",
             motherName: "Ayisha",
             address: "Tanur Road, Tirur, Malappuram",
             classId: "cls-m2-8a",
@@ -390,16 +386,10 @@
             phone: "9847222003",
             admissionDate: "2020-06-12",
             academicYear: "2025-2026",
+            studentHajar: 92,
             status: "Inactive",
             photo: ""
           }
-        ],
-        attendance: [
-          { id: "att-1", madrasaId: "madrasa_1", studentId: "stu-m1-101", classId: "cls-m1-5a", date: new Date().toISOString().slice(0, 10), status: "Present" },
-          { id: "att-2", madrasaId: "madrasa_1", studentId: "stu-m1-102", classId: "cls-m1-5a", date: new Date().toISOString().slice(0, 10), status: "Present" },
-          { id: "att-3", madrasaId: "madrasa_1", studentId: "stu-m1-103", classId: "cls-m1-7a", date: new Date().toISOString().slice(0, 10), status: "Leave" },
-          { id: "att-4", madrasaId: "madrasa_2", studentId: "stu-m2-201", classId: "cls-m2-5a", date: new Date().toISOString().slice(0, 10), status: "Present" },
-          { id: "att-5", madrasaId: "madrasa_2", studentId: "stu-m2-202", classId: "cls-m2-8a", date: new Date().toISOString().slice(0, 10), status: "Absent" }
         ],
         examinations: [
           {
@@ -458,9 +448,6 @@
       };
     }
 
-    // =========================================================================
-    // FIREBASE CLOUD FIRESTORE + LOCAL STORAGE SYNC ENGINE
-    // =========================================================================
     let db = null;
     let auth = null;
     let cloudConnected = false;
@@ -569,7 +556,6 @@
                   console.error("Failed parsing remote DB:", parseErr);
                 }
               } else {
-                // First time cloud initialization: seed Firestore with current DB
                 await pushToCloudIfReady();
               }
             }, (err) => {
@@ -590,9 +576,6 @@
       }
     }
 
-    // =========================================================================
-    // HELPERS: TRANSLATION, TOAST, MODAL, CSV EXPORT, CALCULATIONS
-    // =========================================================================
     function t(key) {
       return I18N[state.lang]?.[key] || I18N.en[key] || key;
     }
@@ -738,9 +721,6 @@
       return null;
     }
 
-    // =========================================================================
-    // AUTHENTICATION & NAVIGATION
-    // =========================================================================
     function handleLogin(username, password) {
       const u = (username || "").trim();
       const p = (password || "").trim();
@@ -754,7 +734,7 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
         state.route = "dashboard";
         state.activeMadrasaContext = null;
-        showToast("Welcome to Master Super Admin Portal");
+        showToast("Signed in successfully");
         render();
         return;
       }
@@ -799,9 +779,6 @@
       render();
     }
 
-    // =========================================================================
-    // PUBLIC STUDENT RESULT PORTAL (DUAL VERIFICATION: ADMISSION NO + DOB)
-    // =========================================================================
     function verifyPublicResult(madrasaId, admissionNo, dob, selectedExamId = "") {
       state.publicError = "";
       state.publicResult = null;
@@ -822,7 +799,6 @@
         return;
       }
 
-      // Strictly scoped to selected madrasaId + matching BOTH admissionNo AND dob
       const student = state.db.students.find(
         s => s.madrasaId === madrasaId &&
              s.admissionNo.trim().toUpperCase() === cleanAdm &&
@@ -878,7 +854,6 @@
 
       return `
         <div class="print-only-container bg-white rounded-2xl border-2 border-emerald-800/30 shadow-xl overflow-hidden mt-6">
-          <!-- Official Header -->
           <div class="islamic-arch-banner text-white p-6 sm:p-8">
             <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div class="flex items-center gap-4 text-center sm:text-left">
@@ -900,7 +875,6 @@
             </div>
           </div>
 
-          <!-- Student & Exam Metadata -->
           <div class="p-6 sm:p-8">
             ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
               <div class="no-print mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
@@ -932,7 +906,6 @@
               </div>
             </div>
 
-            <!-- Subject-wise Marks Table -->
             <div class="overflow-x-auto rounded-xl border border-slate-200 mb-6">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
@@ -964,7 +937,6 @@
               </table>
             </div>
 
-            <!-- Summary Cards -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
               <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
                 <div class="text-xs text-emerald-700 font-medium">Total Obtained</div>
@@ -988,7 +960,6 @@
               </div>
             </div>
 
-            <!-- Footer Signatures & Print Action -->
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200">
               <div class="text-xs text-slate-500">
                 <div>Sadar Muallim: <strong class="text-slate-700">${madrasa.sadarMuallim}</strong></div>
@@ -1012,7 +983,6 @@
 
       return `
         <div class="min-h-screen flex flex-col">
-          <!-- Top Bar -->
           <header class="no-print bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
             <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -1029,7 +999,6 @@
             </div>
           </header>
 
-          <!-- Main Content -->
           <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8">
             <div class="no-print islamic-arch-banner rounded-2xl p-6 sm:p-8 text-white shadow-xl mb-6">
               <div class="relative z-10">
@@ -1051,7 +1020,7 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("admissionNumber")} *</label>
-                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="e.g. IHSM-101 or RSM-202" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium uppercase focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none" />
+                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="Enter Admission Number" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium uppercase focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("dateOfBirth")} *</label>
@@ -1059,11 +1028,7 @@
                 </div>
               </div>
 
-              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <div class="text-xs text-slate-500">
-                  Sample hint: <button type="button" onclick="window.__fillSampleResult('madrasa_1','IHSM-101','2014-05-12')" class="underline text-emerald-700 font-semibold cursor-pointer">IHSM-101 (2014-05-12)</button> •
-                  <button type="button" onclick="window.__fillSampleResult('madrasa_2','RSM-202','2011-07-15')" class="underline text-emerald-700 font-semibold cursor-pointer">RSM-202 (2011-07-15)</button>
-                </div>
+              <div class="mt-5 flex justify-end">
                 <button type="submit" class="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition cursor-pointer">
                   ${t("checkResult")}
                 </button>
@@ -1083,100 +1048,31 @@
       `;
     }
 
-    // =========================================================================
-    // LOGIN PAGE
-    // =========================================================================
     function renderLoginPage() {
       return `
-        <div class="min-h-screen flex flex-col justify-between">
-          <div class="max-w-6xl w-full mx-auto px-4 pt-6 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-emerald-800 text-amber-300 flex items-center justify-center font-bold text-lg shadow">۞</div>
+        <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+          <div class="w-full max-w-md glass-card rounded-3xl p-7 sm:p-8 shadow-xl border border-slate-200">
+            <h1 class="text-2xl font-extrabold text-slate-900">${t("login")}</h1>
+            <p class="text-xs text-slate-500 mt-1">Sign in with your account credentials.</p>
+
+            <form id="login-form" class="mt-6 space-y-4">
               <div>
-                <div class="font-extrabold text-slate-900">${t("appName")}</div>
-                <div class="text-xs text-slate-500">${t("appSubtitle")}</div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("username")}</label>
+                <input id="login-username" type="text" required autocomplete="username" placeholder="Enter username or admin ID" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
               </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="window.__toggleLang()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 cursor-pointer">${t("langToggle")}</button>
-              <button onclick="window.__setRoute('public_result')" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow cursor-pointer">${t("publicResultPortal")}</button>
-            </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("password")}</label>
+                <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+                ${t("login")}
+              </button>
+            </form>
           </div>
-
-          <div class="max-w-5xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <!-- Left Info Banner -->
-            <div class="lg:col-span-6 islamic-arch-banner rounded-3xl p-7 sm:p-8 text-white shadow-2xl">
-              <div class="relative z-10">
-                <p class="font-arabic text-amber-300 text-xl mb-2">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ</p>
-                <h1 class="text-2xl sm:text-3xl font-extrabold leading-snug">Multi-Madrasa Centralized Management System</h1>
-                <p class="text-emerald-100 text-sm mt-3 leading-relaxed">
-                  Unified cloud platform with <strong>Master Super Admin</strong>, isolated <strong>Madrasa Admin Panels</strong> for each Madrasa, and a secure <strong>Public Student Result Portal</strong>.
-                </p>
-                <div class="mt-6 space-y-2.5 text-xs text-emerald-100">
-                  <div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center font-bold">✓</span><span>Strict multi-tenant data isolation per Madrasa</span></div>
-                  <div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center font-bold">✓</span><span>Automated exam totals, percentages, grades & PDF marksheets</span></div>
-                  <div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center font-bold">✓</span><span>Firebase Firestore real-time cloud sync + English & Malayalam</span></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Login Form -->
-            <div class="lg:col-span-6 glass-card rounded-3xl p-7 sm:p-8 shadow-xl border border-slate-200">
-              <h2 class="text-xl font-extrabold text-slate-900">${t("login")}</h2>
-              <p class="text-xs text-slate-500 mt-1">Sign in with your Master Super Admin or Madrasa Admin credentials.</p>
-
-              <form id="login-form" class="mt-5 space-y-4">
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">${t("username")}</label>
-                  <input id="login-username" type="text" required placeholder="superadmin / madrasa1 / madrasa2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">${t("password")}</label>
-                  <input id="login-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-lg transition cursor-pointer">
-                  ${t("login")}
-                </button>
-              </form>
-
-              <!-- Quick Credentials Helper -->
-              <div class="mt-6 pt-5 border-t border-slate-200">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">${t("selectRoleHint")} (Click to autofill)</div>
-                <div class="grid grid-cols-1 gap-2 text-xs">
-                  <button type="button" onclick="window.__autofillLogin('superadmin','123')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left flex items-center justify-between transition cursor-pointer">
-                    <div>
-                      <span class="font-bold text-slate-900">Master Super Admin</span>
-                      <span class="text-slate-500 block">Full control over all Madrasas, students & settings</span>
-                    </div>
-                    <span class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 font-mono font-semibold">superadmin / 123</span>
-                  </button>
-
-                  ${state.db.madrasas.map(m => `
-                    <button type="button" onclick="window.__autofillLogin('${m.adminUsername}','${m.adminPassword}')" class="p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left flex items-center justify-between gap-2 transition cursor-pointer">
-                      <div class="min-w-0">
-                        <span class="font-bold text-slate-900 block truncate">${m.name}</span>
-                        <span class="text-slate-500 block truncate">Sadar Muallim: ${m.sadarMuallim}</span>
-                      </div>
-                      <span class="px-2 py-1 rounded bg-amber-100 text-amber-900 font-mono font-semibold shrink-0">${m.adminUsername} / ${m.adminPassword}</span>
-                    </button>
-                  `).join("")}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <footer class="text-center text-xs text-slate-400 py-4">
-            <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 font-medium">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${cloudStatusText}</span>
-            </span>
-          </footer>
         </div>
       `;
     }
 
-    // =========================================================================
-    // MASTER SUPER ADMIN VIEWS
-    // =========================================================================
     function renderMasterDashboard() {
       const totalStudents = state.db.students.length;
       const activeStudents = state.db.students.filter(s => s.status === "Active").length;
@@ -1187,7 +1083,7 @@
           <div class="islamic-arch-banner rounded-2xl p-6 text-white shadow-lg">
             <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Super Admin Centralized Command</div>
+                <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Centralized Command</div>
                 <h1 class="text-2xl font-extrabold mt-0.5">${t("masterPortal")}</h1>
                 <p class="text-emerald-100 text-sm mt-1">Monitor and manage all Madrasas, student records, academic years, and examination results.</p>
               </div>
@@ -1197,7 +1093,6 @@
             </div>
           </div>
 
-          <!-- KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="glass-card rounded-2xl p-5 border border-slate-200">
               <div class="text-xs font-bold uppercase text-slate-500">${t("totalMadrasas")}</div>
@@ -1221,7 +1116,6 @@
             </div>
           </div>
 
-          <!-- Charts -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="glass-card rounded-2xl p-5 border border-slate-200">
               <h3 class="font-bold text-slate-900 mb-3">Madrasa-wise Student & Teacher Comparison</h3>
@@ -1233,7 +1127,6 @@
             </div>
           </div>
 
-          <!-- Madrasa Cards Grid -->
           <div>
             <h2 class="text-lg font-extrabold text-slate-900 mb-3">Registered Madrasas & Direct Admin Control</h2>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1260,7 +1153,7 @@
 
                       <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
                         <div><strong>Sadar Muallim:</strong> ${m.sadarMuallim}</div>
-                        <div><strong>Place:</strong> ${m.place} • <strong>Phone:</strong> ${m.phone}</div>
+                        <div><strong>Place:</strong> ${m.place} • <strong>Total Hajar:</strong> ${m.totalHajar || 0}</div>
                         <div><strong>Admin Login:</strong> <code class="bg-slate-100 px-1.5 py-0.5 rounded">${m.adminUsername}</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded">${m.adminPassword}</code></div>
                       </div>
 
@@ -1274,8 +1167,8 @@
                           <div class="text-[10px] text-emerald-700">Active</div>
                         </div>
                         <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                          <div class="text-sm font-extrabold text-slate-900">${m.teachersCount || 0}</div>
-                          <div class="text-[10px] text-slate-500">Teachers</div>
+                          <div class="text-sm font-extrabold text-slate-900">${m.totalHajar || 0}</div>
+                          <div class="text-[10px] text-slate-500">Total Hajar</div>
                         </div>
                         <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70">
                           <div class="text-sm font-extrabold text-slate-900">${mClasses}</div>
@@ -1292,7 +1185,7 @@
                         </button>
                       </div>
                       <button onclick="window.__enterMadrasaWorkspace('${m.id}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow cursor-pointer">
-                        Full Admin Control →
+                        Open Madrasa Panel →
                       </button>
                     </div>
                   </div>
@@ -1323,7 +1216,7 @@
                     <th class="py-3 px-4">Code</th>
                     <th class="py-3 px-4">Madrasa Name</th>
                     <th class="py-3 px-4">Sadar Muallim</th>
-                    <th class="py-3 px-4">Admin Credentials</th>
+                    <th class="py-3 px-4">Total Hajar</th>
                     <th class="py-3 px-4">Students</th>
                     <th class="py-3 px-4">Status</th>
                     <th class="py-3 px-4 text-right">Actions</th>
@@ -1340,7 +1233,7 @@
                           <div class="text-xs text-slate-500 font-malayalam">${m.nameMl || ""} • ${m.place}</div>
                         </td>
                         <td class="py-3 px-4 font-medium text-slate-800">${m.sadarMuallim}</td>
-                        <td class="py-3 px-4 font-mono text-xs">${m.adminUsername} / ${m.adminPassword}</td>
+                        <td class="py-3 px-4 font-bold text-indigo-800">${m.totalHajar || 0}</td>
                         <td class="py-3 px-4 font-bold text-emerald-800">${count}</td>
                         <td class="py-3 px-4">
                           <span class="px-2.5 py-1 rounded-full text-xs font-bold ${m.active ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
@@ -1405,33 +1298,13 @@
           <div class="glass-card rounded-2xl p-6 border border-slate-200 space-y-4 text-sm">
             <h2 class="text-base font-extrabold text-emerald-900">1. Multi-Tenant Data Isolation & Scalability</h2>
             <p class="text-slate-600 leading-relaxed">
-              Every entity (<strong>students, classes, attendance, examinations, marks</strong>) carries a mandatory <code class="bg-slate-100 px-1.5 py-0.5 rounded">madrasaId</code> foreign key. Madrasa Admin sessions are strictly scoped to their own <code class="bg-slate-100 px-1.5 py-0.5 rounded">madrasaId</code>, while the <strong>Master Super Admin</strong> can inspect and edit across all Madrasas or enter any Madrasa's full admin workspace. Admission numbers are validated for uniqueness within each Madrasa.
+              Every entity (<strong>students, classes, examinations, marks</strong>) carries a mandatory <code class="bg-slate-100 px-1.5 py-0.5 rounded">madrasaId</code> foreign key, while each Madrasa stores <strong>totalHajar</strong> and each student stores <strong>studentHajar</strong>.
             </p>
-
-            <h2 class="text-base font-extrabold text-emerald-900 pt-2">2. Public Result Security Model</h2>
-            <p class="text-slate-600 leading-relaxed">
-              The Public Result Portal requires <strong>Madrasa Selection + Admission Number + Date of Birth</strong> to match the same student record, and only returns results where <code class="bg-slate-100 px-1.5 py-0.5 rounded">exam.published === true</code>.
-            </p>
-
-            <h2 class="text-base font-extrabold text-emerald-900 pt-2">3. Firebase Firestore Collections Schema</h2>
-            <pre class="bg-slate-900 text-emerald-300 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed">
-multi_madrasa_system/primary_state
- ├── madrasas[]         (id, code, name, nameMl, sadarMuallim, adminUsername, adminPassword, active, teachersCount)
- ├── academicYears[]    (id, name, isCurrent, startDate, endDate)
- ├── classes[]          (id, madrasaId, name, division, muallimName, academicYear)
- ├── students[]         (id, madrasaId, admissionNo, fullName, dob, fatherName, motherName, address, classId, className, division, phone, admissionDate, academicYear, status, photo)
- ├── attendance[]       (id, madrasaId, studentId, classId, date, status)
- ├── examinations[]     (id, madrasaId, name, academicYear, classId, published, subjects[{id, name, maxMarks, passMarks}])
- └── marks[]            (id, madrasaId, examId, studentId, scores{subjectId: number})
-            </pre>
           </div>
         </div>
       `;
     }
 
-    // =========================================================================
-    // MADRASA ADMIN / FULL WORKSPACE VIEWS (SCOPED BY madrasaId)
-    // =========================================================================
     function getScopedMadrasa() {
       const mId = getEffectiveMadrasaId();
       return state.db.madrasas.find(m => m.id === mId) || state.db.madrasas[0];
@@ -1444,9 +1317,6 @@ multi_madrasa_system/primary_state
       const activeStudents = students.filter(s => s.status === "Active").length;
       const classes = state.db.classes.filter(c => c.madrasaId === mId);
       const exams = state.db.examinations.filter(e => e.madrasaId === mId);
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const todayAtt = state.db.attendance.filter(a => a.madrasaId === mId && a.date === todayStr);
-      const presentToday = todayAtt.filter(a => a.status === "Present").length;
 
       return `
         <div class="space-y-6">
@@ -1471,14 +1341,14 @@ multi_madrasa_system/primary_state
               <div class="text-xs text-emerald-700 font-semibold mt-1">${activeStudents} ${t("active")}</div>
             </div>
             <div class="glass-card rounded-2xl p-5 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-slate-500">${t("totalHajar")}</div>
+              <div class="text-3xl font-extrabold text-indigo-800 mt-1">${madrasa.totalHajar || 0}</div>
+              <div class="text-xs text-slate-500 mt-1">Madrasa Total Hajar</div>
+            </div>
+            <div class="glass-card rounded-2xl p-5 border border-slate-200">
               <div class="text-xs font-bold uppercase text-slate-500">${t("classes")}</div>
               <div class="text-3xl font-extrabold text-emerald-800 mt-1">${classes.length}</div>
               <div class="text-xs text-slate-500 mt-1">${madrasa.teachersCount || 0} ${t("teachers")}</div>
-            </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">Today's Present</div>
-              <div class="text-3xl font-extrabold text-indigo-800 mt-1">${presentToday} <span class="text-base font-semibold text-slate-400">/ ${students.length}</span></div>
-              <div class="text-xs text-slate-500 mt-1">Date: ${todayStr}</div>
             </div>
             <div class="glass-card rounded-2xl p-5 border border-slate-200">
               <div class="text-xs font-bold uppercase text-slate-500">${t("examinations")}</div>
@@ -1514,7 +1384,7 @@ multi_madrasa_system/primary_state
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-extrabold text-slate-900">${isAllMadrasasMaster ? t("allStudents") : t("students")}</h1>
-              <p class="text-sm text-slate-500">Manage student profiles, unique admission numbers per Madrasa, DOB, parent info, and status.</p>
+              <p class="text-sm text-slate-500">Manage student profiles, unique admission numbers per Madrasa, DOB, parent info, and Student Hajar.</p>
             </div>
             <button onclick="window.__openStudentModal(null, '${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow cursor-pointer">+ ${t("addStudent")}</button>
           </div>
@@ -1539,8 +1409,7 @@ multi_madrasa_system/primary_state
                     <th class="py-3 px-4">Student Name</th>
                     ${isAllMadrasasMaster ? `<th class="py-3 px-4">Madrasa</th>` : ""}
                     <th class="py-3 px-4">Class / Div</th>
-                    <th class="py-3 px-4">DOB</th>
-                    <th class="py-3 px-4">Father & Phone</th>
+                    <th class="py-3 px-4">Student Hajar</th>
                     <th class="py-3 px-4">Status</th>
                     <th class="py-3 px-4 text-right">Actions</th>
                   </tr>
@@ -1559,15 +1428,11 @@ multi_madrasa_system/primary_state
                         <td class="py-2.5 px-4 font-bold text-emerald-800 whitespace-nowrap">${s.admissionNo}</td>
                         <td class="py-2.5 px-4">
                           <div class="font-bold text-slate-900">${s.fullName}</div>
-                          <div class="text-xs text-slate-500">Year: ${s.academicYear}</div>
+                          <div class="text-xs text-slate-500">DOB: ${s.dob} • ${s.fatherName || "-"}</div>
                         </td>
                         ${isAllMadrasasMaster ? `<td class="py-2.5 px-4 text-xs font-semibold text-slate-700">${md?.name || s.madrasaId}</td>` : ""}
                         <td class="py-2.5 px-4 font-medium">${s.className} - ${s.division}</td>
-                        <td class="py-2.5 px-4 text-xs font-mono">${s.dob}</td>
-                        <td class="py-2.5 px-4 text-xs">
-                          <div class="font-medium text-slate-800">${s.fatherName || "-"}</div>
-                          <div class="text-slate-500">${s.phone || "-"}</div>
-                        </td>
+                        <td class="py-2.5 px-4 font-extrabold text-indigo-800">${s.studentHajar ?? 0}</td>
                         <td class="py-2.5 px-4">
                           <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${s.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${s.status}</span>
                         </td>
@@ -1578,7 +1443,7 @@ multi_madrasa_system/primary_state
                       </tr>
                     `;
                   }).join("") : `
-                    <tr><td colspan="9" class="py-8 text-center text-slate-500">No student records found.</td></tr>
+                    <tr><td colspan="8" class="py-8 text-center text-slate-500">No student records found.</td></tr>
                   `}
                 </tbody>
               </table>
@@ -1638,27 +1503,33 @@ multi_madrasa_system/primary_state
     function renderAttendanceView() {
       const madrasa = getScopedMadrasa();
       const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
-      const selectedClassId = state.attendanceClassId || (classes[0]?.id || "");
-      const selectedDate = state.attendanceDate || new Date().toISOString().slice(0, 10);
-      const monthPrefix = selectedDate.slice(0, 7);
+      const selectedClassId = state.attendanceClassId || "ALL";
+      const totalHajarVal = Number(madrasa.totalHajar) || 0;
 
-      const classStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && s.classId === selectedClassId);
+      const listStudents = state.db.students.filter(s => {
+        const matchM = s.madrasaId === madrasa.id;
+        const matchC = selectedClassId === "ALL" ? true : s.classId === selectedClassId;
+        return matchM && matchC;
+      });
 
       return `
         <div class="space-y-5">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900">${t("attendance")}</h1>
-            <p class="text-sm text-slate-500">Mark daily Present / Absent / Leave and view monthly attendance summary.</p>
+            <p class="text-sm text-slate-500">Manage <strong>Total Hajar</strong> and each student's <strong>Student Hajar</strong> directly.</p>
           </div>
 
-          <div class="glass-card rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="glass-card rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
-              <select onchange="window.__setAttendanceClass(this.value)" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold">
-                ${classes.map(c => `<option value="${c.id}" ${c.id === selectedClassId ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
-              </select>
-              <input type="date" value="${selectedDate}" onchange="window.__setAttendanceDate(this.value)" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold" />
+              <label class="text-xs font-bold uppercase text-slate-600">${t("totalHajar")}:</label>
+              <input id="total-hajar-input" type="number" min="0" value="${totalHajarVal}" class="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-extrabold text-indigo-900 outline-none focus:ring-2 focus:ring-emerald-600" />
+              <button onclick="window.__saveTotalHajar('${madrasa.id}')" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow cursor-pointer">Save Total Hajar</button>
             </div>
-            <button onclick="window.__markAllPresent('${madrasa.id}', '${selectedClassId}', '${selectedDate}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow cursor-pointer">Mark All Present (${selectedDate})</button>
+
+            <select onchange="window.__setAttendanceClass(this.value)" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold">
+              <option value="ALL" ${selectedClassId === "ALL" ? "selected" : ""}>All Classes</option>
+              ${classes.map(c => `<option value="${c.id}" ${c.id === selectedClassId ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
+            </select>
           </div>
 
           <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
@@ -1668,45 +1539,35 @@ multi_madrasa_system/primary_state
                   <tr>
                     <th class="py-3 px-4">Adm. No</th>
                     <th class="py-3 px-4">Student Name</th>
-                    <th class="py-3 px-4 text-center">Status (${selectedDate})</th>
-                    <th class="py-3 px-4 text-center">Monthly Summary (${monthPrefix})</th>
+                    <th class="py-3 px-4">Class</th>
+                    <th class="py-3 px-4 text-center">${t("studentHajar")}</th>
+                    <th class="py-3 px-4 text-center">Percentage</th>
+                    <th class="py-3 px-4 text-right">Update</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${classStudents.length ? classStudents.map(st => {
-                    const rec = state.db.attendance.find(a => a.madrasaId === madrasa.id && a.studentId === st.id && a.date === selectedDate);
-                    const curStatus = rec?.status || "Present";
-                    const monthRecs = state.db.attendance.filter(a => a.madrasaId === madrasa.id && a.studentId === st.id && a.date.startsWith(monthPrefix));
-                    const pCount = monthRecs.filter(x => x.status === "Present").length;
-                    const aCount = monthRecs.filter(x => x.status === "Absent").length;
-                    const lCount = monthRecs.filter(x => x.status === "Leave").length;
-
+                  ${listStudents.length ? listStudents.map(st => {
+                    const sHajar = Number(st.studentHajar) || 0;
+                    const pct = totalHajarVal > 0 ? ((sHajar / totalHajarVal) * 100).toFixed(1) : "0.0";
                     return `
                       <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4 font-bold text-emerald-800">${st.admissionNo}</td>
                         <td class="py-3 px-4 font-bold text-slate-900">${st.fullName}</td>
+                        <td class="py-3 px-4 text-xs font-semibold text-slate-600">${st.className} - ${st.division}</td>
                         <td class="py-3 px-4 text-center">
-                          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
-                            ${["Present", "Absent", "Leave"].map(opt => `
-                              <button type="button" onclick="window.__setStudentAttendance('${madrasa.id}', '${st.id}', '${selectedClassId}', '${selectedDate}', '${opt}')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                curStatus === opt
-                                  ? opt === "Present" ? "bg-emerald-600 text-white shadow"
-                                  : opt === "Absent" ? "bg-rose-600 text-white shadow"
-                                  : "bg-amber-500 text-slate-950 shadow"
-                                  : "text-slate-600 hover:bg-white"
-                              }">${t(opt.toLowerCase())}</button>
-                            `).join("")}
+                          <div class="inline-flex items-center gap-1.5">
+                            <input id="sh-${st.id}" type="number" min="0" value="${sHajar}" class="w-24 text-center rounded-lg border border-slate-300 px-2 py-1 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none" />
+                            <button type="button" onclick="window.__incrementStudentHajar('${st.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer">+1</button>
                           </div>
                         </td>
-                        <td class="py-3 px-4 text-center text-xs font-semibold">
-                          <span class="text-emerald-700">P: ${pCount}</span> •
-                          <span class="text-rose-600">A: ${aCount}</span> •
-                          <span class="text-amber-700">L: ${lCount}</span>
+                        <td class="py-3 px-4 text-center font-bold text-indigo-800">${pct}%</td>
+                        <td class="py-3 px-4 text-right">
+                          <button type="button" onclick="window.__saveStudentHajar('${st.id}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">Save</button>
                         </td>
                       </tr>
                     `;
                   }).join("") : `
-                    <tr><td colspan="4" class="py-8 text-center text-slate-500">No students in this class.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-500">No students found.</td></tr>
                   `}
                 </tbody>
               </table>
@@ -1940,31 +1801,22 @@ multi_madrasa_system/primary_state
     function renderReportsView() {
       const madrasa = getScopedMadrasa();
       const students = state.db.students.filter(s => s.madrasaId === madrasa.id);
-      const attendance = state.db.attendance.filter(a => a.madrasaId === madrasa.id);
       const marks = state.db.marks.filter(m => m.madrasaId === madrasa.id);
 
       return `
         <div class="space-y-5">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900">${t("reports")}</h1>
-            <p class="text-sm text-slate-500">Export student admission lists, class-wise rosters, attendance logs, and exam results to Excel/CSV.</p>
+            <p class="text-sm text-slate-500">Export student admission & Hajar lists, and exam results to Excel/CSV.</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
               <div>
-                <h3 class="font-bold text-slate-900">Student Admission & Class Report</h3>
-                <p class="text-xs text-slate-500 mt-1">${students.length} student records in ${madrasa.name}.</p>
+                <h3 class="font-bold text-slate-900">Student Admission & Hajar Report</h3>
+                <p class="text-xs text-slate-500 mt-1">${students.length} student records • Total Hajar: ${madrasa.totalHajar || 0}.</p>
               </div>
               <button onclick="window.__exportStudentsCsv('${madrasa.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
-            </div>
-
-            <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
-              <div>
-                <h3 class="font-bold text-slate-900">Attendance Register Report</h3>
-                <p class="text-xs text-slate-500 mt-1">${attendance.length} attendance entries recorded.</p>
-              </div>
-              <button onclick="window.__exportAttendanceCsv('${madrasa.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
             </div>
 
             <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
@@ -1979,9 +1831,6 @@ multi_madrasa_system/primary_state
       `;
     }
 
-    // =========================================================================
-    // PORTAL SHELL & NAVIGATION
-    // =========================================================================
     function renderPortalShell() {
       const isMaster = state.session.role === "master_admin";
       const inMadrasaWorkspace = !isMaster || Boolean(state.activeMadrasaContext);
@@ -2026,21 +1875,20 @@ multi_madrasa_system/primary_state
 
       return `
         <div class="min-h-screen flex flex-col lg:flex-row">
-          <!-- Sidebar -->
           <aside class="no-print w-full lg:w-64 bg-emerald-950 text-white flex flex-col justify-between shrink-0">
             <div>
               <div class="p-5 border-b border-emerald-800/70 flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 font-extrabold flex items-center justify-center text-lg">۞</div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
-                  <div class="text-[11px] text-emerald-300 truncate">${isMaster ? "Master Super Admin" : "Madrasa Admin"}</div>
+                  <div class="text-[11px] text-emerald-300 truncate">${isMaster ? "Central Admin" : "Madrasa Admin"}</div>
                 </div>
               </div>
 
               ${isMaster && state.activeMadrasaContext ? `
                 <div class="px-4 pt-4">
                   <button onclick="window.__exitMadrasaWorkspace()" class="w-full py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
-                    <span>←</span><span>Back to Master Panel</span>
+                    <span>←</span><span>All Madrasas</span>
                   </button>
                 </div>
               ` : ""}
@@ -2072,11 +1920,10 @@ multi_madrasa_system/primary_state
             </div>
           </aside>
 
-          <!-- Main Area -->
           <div class="flex-1 flex flex-col min-w-0">
             <header class="no-print bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 sticky top-0 z-20">
               <div class="text-xs sm:text-sm font-bold text-slate-700 truncate">
-                ${activeMadrasa ? `${activeMadrasa.name} • Sadar Muallim: ${activeMadrasa.sadarMuallim}` : "Centralized Multi-Madrasa Control"}
+                ${activeMadrasa ? `${activeMadrasa.name} • Sadar Muallim: ${activeMadrasa.sadarMuallim}` : t("appName")}
               </div>
               <button onclick="window.__setRoute('public_result')" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold shrink-0 cursor-pointer">
                 Public Result View ↗
@@ -2091,9 +1938,6 @@ multi_madrasa_system/primary_state
       `;
     }
 
-    // =========================================================================
-    // CHARTS INITIALIZATION
-    // =========================================================================
     function initCharts() {
       Object.values(state.charts).forEach(ch => ch?.destroy?.());
       state.charts = {};
@@ -2112,8 +1956,8 @@ multi_madrasa_system/primary_state
                 borderRadius: 6
               },
               {
-                label: "Teachers",
-                data: state.db.madrasas.map(m => Number(m.teachersCount) || 0),
+                label: "Total Hajar",
+                data: state.db.madrasas.map(m => Number(m.totalHajar) || 0),
                 backgroundColor: "#f59e0b",
                 borderRadius: 6
               }
@@ -2160,9 +2004,6 @@ multi_madrasa_system/primary_state
       }
     }
 
-    // =========================================================================
-    // MODALS & CRUD ACTIONS
-    // =========================================================================
     window.__openMadrasaModal = (madrasaId = null) => {
       const m = madrasaId ? state.db.madrasas.find(x => x.id === madrasaId) : null;
       openModal(`
@@ -2198,8 +2039,8 @@ multi_madrasa_system/primary_state
                 <input name="code" value="${m?.code || "MDR-0" + (state.db.madrasas.length + 1)}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Teachers Count</label>
-                <input name="teachersCount" type="number" min="0" value="${m?.teachersCount ?? 5}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                <label class="block text-xs font-bold text-slate-600 mb-1">Total Hajar</label>
+                <input name="totalHajar" type="number" min="0" value="${m?.totalHajar ?? 100}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Phone</label>
@@ -2228,7 +2069,7 @@ multi_madrasa_system/primary_state
         e.preventDefault();
         const fd = new FormData(e.target);
         const obj = Object.fromEntries(fd.entries());
-        obj.teachersCount = Number(obj.teachersCount) || 0;
+        obj.totalHajar = Number(obj.totalHajar) || 0;
 
         if (m) {
           Object.assign(m, obj);
@@ -2238,6 +2079,7 @@ multi_madrasa_system/primary_state
           state.db.madrasas.push({
             id: newId,
             active: true,
+            teachersCount: 5,
             logoText: (obj.code || "MDR").slice(0, 4).toUpperCase(),
             currentAcademicYear: state.db.academicYears.find(y => y.isCurrent)?.name || "2025-2026",
             ...obj
@@ -2342,7 +2184,7 @@ multi_madrasa_system/primary_state
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Date of Birth *</label>
                 <input name="dob" type="date" required value="${st?.dob || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
@@ -2357,6 +2199,10 @@ multi_madrasa_system/primary_state
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Division *</label>
                 <input name="division" required value="${st?.division || madrasaClasses[0]?.division || "A"}" class="w-full rounded-xl border border-slate-300 px-3 py-2 uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Student Hajar</label>
+                <input name="studentHajar" type="number" min="0" value="${st?.studentHajar ?? 0}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
               </div>
             </div>
 
@@ -2408,8 +2254,8 @@ multi_madrasa_system/primary_state
         const obj = Object.fromEntries(fd.entries());
         obj.admissionNo = obj.admissionNo.trim().toUpperCase();
         obj.division = obj.division.trim().toUpperCase();
+        obj.studentHajar = Number(obj.studentHajar) || 0;
 
-        // Check unique admission number within the same Madrasa
         const duplicate = state.db.students.find(
           x => x.madrasaId === obj.madrasaId &&
                x.admissionNo.toUpperCase() === obj.admissionNo &&
@@ -2447,7 +2293,6 @@ multi_madrasa_system/primary_state
       if (!confirm("Are you sure you want to delete this student record?")) return;
       state.db.students = state.db.students.filter(s => s.id !== studentId);
       state.db.marks = state.db.marks.filter(m => m.studentId !== studentId);
-      state.db.attendance = state.db.attendance.filter(a => a.studentId !== studentId);
       commitDB(true);
       showToast("Student deleted.");
       render();
@@ -2516,29 +2361,32 @@ multi_madrasa_system/primary_state
       render();
     };
 
-    window.__setStudentAttendance = (madrasaId, studentId, classId, date, status) => {
-      const existing = state.db.attendance.find(a => a.madrasaId === madrasaId && a.studentId === studentId && a.date === date);
-      if (existing) {
-        existing.status = status;
-      } else {
-        state.db.attendance.push({
-          id: "att-" + Date.now() + Math.random().toString(36).slice(2, 5),
-          madrasaId, studentId, classId, date, status
-        });
-      }
+    window.__saveTotalHajar = (madrasaId) => {
+      const el = document.getElementById("total-hajar-input");
+      const md = state.db.madrasas.find(m => m.id === madrasaId);
+      if (!md || !el) return;
+      md.totalHajar = Math.max(0, Number(el.value) || 0);
       commitDB(true);
+      showToast("Total Hajar saved!");
       render();
     };
 
-    window.__markAllPresent = (madrasaId, classId, date) => {
-      const sts = state.db.students.filter(s => s.madrasaId === madrasaId && s.classId === classId);
-      sts.forEach(st => {
-        const existing = state.db.attendance.find(a => a.madrasaId === madrasaId && a.studentId === st.id && a.date === date);
-        if (existing) existing.status = "Present";
-        else state.db.attendance.push({ id: "att-" + st.id + "-" + date, madrasaId, studentId: st.id, classId, date, status: "Present" });
-      });
+    window.__saveStudentHajar = (studentId) => {
+      const el = document.getElementById(`sh-${studentId}`);
+      const st = state.db.students.find(s => s.id === studentId);
+      if (!st || !el) return;
+      st.studentHajar = Math.max(0, Number(el.value) || 0);
       commitDB(true);
-      showToast("All students marked Present!");
+      showToast(`Saved ${st.fullName}'s Hajar (${st.studentHajar})`);
+      render();
+    };
+
+    window.__incrementStudentHajar = (studentId) => {
+      const st = state.db.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.studentHajar = (Number(st.studentHajar) || 0) + 1;
+      commitDB(true);
+      showToast(`${st.fullName} Hajar: ${st.studentHajar}`);
       render();
     };
 
@@ -2652,33 +2500,21 @@ multi_madrasa_system/primary_state
       render();
     };
 
-    // CSV Exporters
     window.__exportStudentsCsv = (madrasaId) => {
+      const md = state.db.madrasas.find(m => m.id === madrasaId);
+      const totalHajarVal = Number(md?.totalHajar) || 0;
       const rows = state.db.students.filter(s => s.madrasaId === madrasaId).map(s => ({
         AdmissionNo: s.admissionNo,
         FullName: s.fullName,
         DOB: s.dob,
         Class: s.className,
         Division: s.division,
-        FatherName: s.fatherName,
-        Phone: s.phone,
+        StudentHajar: Number(s.studentHajar) || 0,
+        TotalHajar: totalHajarVal,
         AcademicYear: s.academicYear,
         Status: s.status
       }));
-      exportToCSV(`students_${madrasaId}`, rows);
-    };
-
-    window.__exportAttendanceCsv = (madrasaId) => {
-      const rows = state.db.attendance.filter(a => a.madrasaId === madrasaId).map(a => {
-        const st = state.db.students.find(s => s.id === a.studentId);
-        return {
-          Date: a.date,
-          AdmissionNo: st?.admissionNo || "",
-          StudentName: st?.fullName || a.studentId,
-          Status: a.status
-        };
-      });
-      exportToCSV(`attendance_${madrasaId}`, rows);
+      exportToCSV(`students_hajar_${madrasaId}`, rows);
     };
 
     window.__exportResultsCsv = (madrasaId) => {
@@ -2700,24 +2536,9 @@ multi_madrasa_system/primary_state
       exportToCSV(`results_${madrasaId}`, rows);
     };
 
-    // UI Event Bindings
     window.__setRoute = (r) => { state.route = r; render(); };
     window.__logout = logout;
     window.__toggleLang = toggleLanguage;
-    window.__autofillLogin = (u, p) => {
-      const uEl = document.getElementById("login-username");
-      const pEl = document.getElementById("login-password");
-      if (uEl && pEl) { uEl.value = u; pEl.value = p; }
-    };
-    window.__fillSampleResult = (mId, adm, dob) => {
-      const mEl = document.getElementById("pub-madrasa");
-      const aEl = document.getElementById("pub-adm");
-      const dEl = document.getElementById("pub-dob");
-      if (mEl) mEl.value = mId;
-      if (aEl) aEl.value = adm;
-      if (dEl) dEl.value = dob;
-      verifyPublicResult(mId, adm, dob);
-    };
     window.__switchPublicExam = (examId) => {
       if (!state.publicResult) return;
       verifyPublicResult(state.publicResult.madrasa.id, state.publicResult.student.admissionNo, state.publicResult.student.dob, examId);
@@ -2735,7 +2556,6 @@ multi_madrasa_system/primary_state
     window.__setStudentFilterMadrasa = (val) => { state.filterMadrasaId = val; render(); };
     window.__setStudentSearch = (val) => { state.studentSearch = val; render(); };
     window.__setAttendanceClass = (val) => { state.attendanceClassId = val; render(); };
-    window.__setAttendanceDate = (val) => { state.attendanceDate = val; render(); };
     window.__setSelectedExam = (val) => { state.selectedExamId = val; state.previewStudentId = ""; render(); };
     window.__goToMarksForExam = (examId) => { state.selectedExamId = examId; state.route = "marks_entry"; render(); };
     window.__selectPreviewStudent = (studentId) => { state.previewStudentId = studentId; render(); };
@@ -2785,7 +2605,6 @@ multi_madrasa_system/primary_state
       }
     }
 
-    // Boot
     render();
     initFirebaseSync();
   </script>

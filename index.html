@@ -617,8 +617,14 @@
       return mu.assignedClassId ? [mu.assignedClassId] : [];
     }
 
-    function normalizeMuallims(dbObj) {
+    function normalizeDb(dbObj) {
       if (!dbObj || typeof dbObj !== "object") return;
+      if (!Array.isArray(dbObj.madrasas)) dbObj.madrasas = [];
+      if (!Array.isArray(dbObj.classes)) dbObj.classes = [];
+      if (!Array.isArray(dbObj.students)) dbObj.students = [];
+      if (!Array.isArray(dbObj.examinations)) dbObj.examinations = [];
+      if (!Array.isArray(dbObj.marks)) dbObj.marks = [];
+      if (!Array.isArray(dbObj.academicYears)) dbObj.academicYears = [];
       if (!Array.isArray(dbObj.muallims)) {
         dbObj.muallims = [];
         return;
@@ -640,7 +646,7 @@
           return seeded;
         }
         const parsed = JSON.parse(raw);
-        normalizeMuallims(parsed);
+        normalizeDb(parsed);
         return parsed;
       } catch (e) {
         return createSeedData();
@@ -741,7 +747,7 @@
               if (snap.exists() && snap.data()?.payload) {
                 try {
                   const remoteDb = JSON.parse(snap.data().payload);
-                  normalizeMuallims(remoteDb);
+                  normalizeDb(remoteDb);
                   state.db = remoteDb;
                   saveLocalDB();
                   cloudConnected = true;
@@ -2056,7 +2062,7 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${classes.map(c => {
+            ${classes.length ? classes.map(c => {
               const cStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && s.classId === c.id);
               const cSubjects = c.subjects || [];
               return `
@@ -2092,7 +2098,7 @@
                   </div>
                 </div>
               `;
-            }).join("")}
+            }).join("") : `<div class="col-span-full bg-white rounded-xl p-6 border border-slate-200 text-sm text-slate-500 text-center">No classes added yet. Click "+ Add Class / Division" to configure classes.</div>`}
           </div>
         </div>
       `;
@@ -2201,7 +2207,7 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${exams.map(ex => {
+            ${exams.length ? exams.map(ex => {
               const cls = state.db.classes.find(c => c.id === ex.classId);
               return `
                 <div class="glass-card rounded-xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between gap-4">
@@ -2229,7 +2235,7 @@
                   </div>
                 </div>
               `;
-            }).join("")}
+            }).join("") : `<div class="col-span-full bg-white rounded-xl p-6 border border-slate-200 text-sm text-slate-500 text-center">No examinations created yet. Click "+ Create Examination" to get started.</div>`}
           </div>
         </div>
       `;
@@ -2277,7 +2283,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
-                    ${eligibleStudents.map(st => {
+                    ${eligibleStudents.length ? eligibleStudents.map(st => {
                       const mk = state.db.marks.find(m => m.examId === exam.id && m.studentId === st.id);
                       const calc = calculateStudentResult(exam, mk);
                       return `
@@ -2306,7 +2312,9 @@
                           </td>
                         </tr>
                       `;
-                    }).join("")}
+                    }).join("") : `
+                      <tr><td colspan="${exam.subjects.length + 7}" class="py-8 text-center text-slate-500">No students found in this examination's class.</td></tr>
+                    `}
                   </tbody>
                 </table>
               </div>
@@ -2321,7 +2329,16 @@
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
-      const examMarks = state.db.marks.filter(m => m.examId === selectedExamId);
+      const examMarks = state.db.marks
+        .filter(m => m.examId === selectedExamId)
+        .slice()
+        .sort((a, b) => {
+          const ra = ranks[a.studentId];
+          const rb = ranks[b.studentId];
+          const na = typeof ra === "number" ? ra : 999999;
+          const nb = typeof rb === "number" ? rb : 999999;
+          return na - nb;
+        });
       const ranks = exam ? calculateClassRanks(selectedExamId) : {};
 
       const selectedPreviewStudentId = state.previewStudentId || (examMarks[0]?.studentId || "");
@@ -2377,7 +2394,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
-                    ${examMarks.map(mk => {
+                    ${examMarks.length ? examMarks.map(mk => {
                       const st = state.db.students.find(s => s.id === mk.studentId);
                       if (!st) return "";
                       const calc = calculateStudentResult(exam, mk);
@@ -2397,7 +2414,9 @@
                           </td>
                         </tr>
                       `;
-                    }).join("")}
+                    }).join("") : `
+                      <tr><td colspan="8" class="py-8 text-center text-slate-500">No marks entered for this examination yet.</td></tr>
+                    `}
                   </tbody>
                 </table>
               </div>
@@ -2619,20 +2638,22 @@
       const ctx3 = document.getElementById("chart-class-students");
       if (ctx3 && typeof Chart !== "undefined") {
         const madrasa = getScopedMadrasa();
-        const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
-        state.charts.classStudents = new Chart(ctx3, {
-          type: "bar",
-          data: {
-            labels: classes.map(c => `${c.name}-${c.division}`),
-            datasets: [{
-              label: "Students",
-              data: classes.map(c => state.db.students.filter(s => s.classId === c.id).length),
-              backgroundColor: "#059669",
-              borderRadius: 6
-            }]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
+        if (madrasa) {
+          const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
+          state.charts.classStudents = new Chart(ctx3, {
+            type: "bar",
+            data: {
+              labels: classes.map(c => `${c.name}-${c.division}`),
+              datasets: [{
+                label: "Students",
+                data: classes.map(c => state.db.students.filter(s => s.classId === c.id).length),
+                backgroundColor: "#059669",
+                borderRadius: 6
+              }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          });
+        }
       }
     }
 
@@ -2785,9 +2806,18 @@
       render();
     };
 
+    window.__onStudentModalMadrasaChange = (madrasaId) => {
+      const sel = document.getElementById("student-modal-class-select");
+      if (!sel) return;
+      const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
+      sel.innerHTML = classes.length
+        ? classes.map(c => `<option value="${c.id}">${c.name} - ${c.division} (Hajar: ${c.totalHajar || 0})</option>`).join("")
+        : `<option value="">-- No classes available --</option>`;
+    };
+
     window.__openStudentModal = (studentId = null, defaultMadrasaId = null) => {
       const st = studentId ? state.db.students.find(x => x.id === studentId) : null;
-      const targetMadrasaId = st?.madrasaId || defaultMadrasaId || getScopedMadrasa().id;
+      const targetMadrasaId = st?.madrasaId || defaultMadrasaId || getScopedMadrasa()?.id || "";
       const isMaster = state.session?.role === "master_admin";
       const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
 
@@ -2801,7 +2831,7 @@
             ${isMaster ? `
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa *</label>
-                <select name="madrasaId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                <select name="madrasaId" required onchange="window.__onStudentModalMadrasaChange(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
                   ${state.db.madrasas.map(m => `<option value="${m.id}" ${m.id === targetMadrasaId ? "selected" : ""}>${m.name}</option>`).join("")}
                 </select>
               </div>
@@ -2825,7 +2855,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Class & Division *</label>
-                <select name="classId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                <select id="student-modal-class-select" name="classId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
                   ${madrasaClasses.map(c => `<option value="${c.id}" ${(st?.classId || madrasaClasses[0]?.id) === c.id ? "selected" : ""}>${c.name} - ${c.division} (Hajar: ${c.totalHajar || 0})</option>`).join("")}
                 </select>
               </div>
@@ -3649,6 +3679,17 @@
         setTimeout(initCharts, 20);
       }
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const modalRoot = document.getElementById("modal-root");
+        if (modalRoot && modalRoot.innerHTML.trim() !== "") {
+          closeModal();
+        } else if (state.mobileNavOpen) {
+          setMobileNavOpen(false);
+        }
+      }
+    });
 
     render();
     initFirebaseSync();

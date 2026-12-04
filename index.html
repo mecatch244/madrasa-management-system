@@ -6,7 +6,7 @@
   <title>Digital Muti-Madrasa Management & Result Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
@@ -14,60 +14,20 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', '"Noto Sans Malayalam"', 'sans-serif'],
-            malayalam: ['"Noto Sans Malayalam"', '"Plus Jakarta Sans"', 'sans-serif'],
-            arabic: ['"Amiri"', 'serif']
-          },
-          colors: {
-            emeraldbrand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-              950: '#022c22'
-            },
-            goldbrand: {
-              50: '#fffbeb',
-              100: '#fef3c7',
-              400: '#fbbf24',
-              500: '#f59e0b',
-              600: '#d97706'
-            }
+            sans: ['"Inter"', '"Noto Sans Malayalam"', 'sans-serif'],
+            malayalam: ['"Noto Sans Malayalam"', '"Inter"', 'sans-serif']
           }
         }
       }
     };
   </script>
   <style>
-    :root {
-      --bg-pattern: radial-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px);
-    }
     body {
       background-color: #f8fafc;
-      background-image: var(--bg-pattern);
-      background-size: 24px 24px;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.9);
-    }
-    .islamic-arch-banner {
-      background: linear-gradient(135deg, #022c22 0%, #065f46 55%, #047857 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    .islamic-arch-banner::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(251, 191, 36, 0.14) 1.25px, transparent 1.25px);
-      background-size: 20px 20px;
-      pointer-events: none;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
     }
     @media print {
       body {
@@ -299,27 +259,27 @@
             role: "Sadar Muallim",
             phone: "+91 98470 11223",
             qualification: "Faizy, M.A. Islamic Studies",
-            assignedClassId: "",
+            assignedClassIds: [],
             status: "Active"
           },
           {
             id: "mua-m1-2",
             madrasaId: "madrasa_1",
             fullName: "Ustad Usman Faizy",
-            role: "Class Muallim",
+            role: "Mudarris",
             phone: "+91 98470 22334",
             qualification: "Faizy, Diploma in Tajweed",
-            assignedClassId: "cls-m1-5a",
+            assignedClassIds: ["cls-m1-5a"],
             status: "Active"
           },
           {
             id: "mua-m1-3",
             madrasaId: "madrasa_1",
             fullName: "Ustad Hassan Darimi",
-            role: "Senior Muallim",
+            role: "Muallim",
             phone: "+91 98470 33445",
             qualification: "Darimi, Hafiz-ul-Quran",
-            assignedClassId: "cls-m1-7a",
+            assignedClassIds: ["cls-m1-7a"],
             status: "Active"
           },
           {
@@ -329,27 +289,27 @@
             role: "Sadar Muallim",
             phone: "+91 98470 44556",
             qualification: "Wafy, Nujoomi",
-            assignedClassId: "",
+            assignedClassIds: [],
             status: "Active"
           },
           {
             id: "mua-m2-2",
             madrasaId: "madrasa_2",
             fullName: "Ustad Salim Wafy",
-            role: "Class Muallim",
+            role: "Mudarris",
             phone: "+91 98470 55667",
             qualification: "Wafy",
-            assignedClassId: "cls-m2-5a",
+            assignedClassIds: ["cls-m2-5a"],
             status: "Active"
           },
           {
             id: "mua-m2-3",
             madrasaId: "madrasa_2",
             fullName: "Ustad Jabir Hudawi",
-            role: "Senior Muallim",
+            role: "Muallim",
             phone: "+91 98470 66778",
             qualification: "Hudawi, M.A. Arabic",
-            assignedClassId: "cls-m2-8a",
+            assignedClassIds: ["cls-m2-8a"],
             status: "Active"
           }
         ],
@@ -594,6 +554,26 @@
     let cloudStatusText = "Local Storage";
     let suppressNextSnapshot = false;
 
+    function getMuallimAssignedClassIds(mu) {
+      if (!mu) return [];
+      if (Array.isArray(mu.assignedClassIds)) return mu.assignedClassIds.filter(Boolean);
+      return mu.assignedClassId ? [mu.assignedClassId] : [];
+    }
+
+    function normalizeMuallims(dbObj) {
+      if (!dbObj || typeof dbObj !== "object") return;
+      if (!Array.isArray(dbObj.muallims)) {
+        dbObj.muallims = [];
+        return;
+      }
+      dbObj.muallims.forEach(mu => {
+        if (!Array.isArray(mu.assignedClassIds)) {
+          mu.assignedClassIds = mu.assignedClassId ? [mu.assignedClassId] : [];
+        }
+        delete mu.assignedClassId;
+      });
+    }
+
     function loadLocalDB() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -603,7 +583,7 @@
           return seeded;
         }
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.muallims)) parsed.muallims = [];
+        normalizeMuallims(parsed);
         return parsed;
       } catch (e) {
         return createSeedData();
@@ -614,6 +594,14 @@
       const m = state.db.madrasas.find(x => x.id === madrasaId);
       if (!m) return;
       m.teachersCount = (state.db.muallims || []).filter(x => x.madrasaId === madrasaId && x.status === "Active").length;
+    }
+
+    function syncClassMuallimNames(madrasaId) {
+      const madrasaMuallims = (state.db.muallims || []).filter(m => m.madrasaId === madrasaId && m.status === "Active");
+      state.db.classes.filter(c => c.madrasaId === madrasaId).forEach(cls => {
+        const assigned = madrasaMuallims.filter(m => getMuallimAssignedClassIds(m).includes(cls.id));
+        cls.muallimName = assigned.map(m => m.fullName).join(", ");
+      });
     }
 
     let state = {
@@ -696,7 +684,7 @@
               if (snap.exists() && snap.data()?.payload) {
                 try {
                   const remoteDb = JSON.parse(snap.data().payload);
-                  if (!Array.isArray(remoteDb.muallims)) remoteDb.muallims = [];
+                  normalizeMuallims(remoteDb);
                   state.db = remoteDb;
                   saveLocalDB();
                   cloudConnected = true;
@@ -755,7 +743,7 @@
       const root = document.getElementById("modal-root");
       root.innerHTML = `
         <div class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto" id="modal-backdrop">
-          <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fadeIn">
+          <div class="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             ${htmlContent}
           </div>
         </div>
@@ -943,7 +931,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${isMaster ? t("accountSettings") : t("changePassword")}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${isMaster ? t("accountSettings") : t("changePassword")}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="account-settings-form" class="mt-4 space-y-3 text-sm">
@@ -1102,33 +1090,32 @@
       const stuHajar = Number(student.studentHajar) || 0;
 
       return `
-        <div class="print-only-container bg-white rounded-2xl border-2 border-emerald-800/30 shadow-xl overflow-hidden mt-6">
-          <div class="islamic-arch-banner text-white p-4 sm:p-8 print:p-8">
-            <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="print-only-container bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden mt-6">
+          <div class="bg-slate-50 border-b border-slate-200 p-4 sm:p-7 print:p-7">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-400/20 border-2 border-amber-300/70 flex items-center justify-center font-extrabold text-lg sm:text-xl text-amber-300 shrink-0">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
                   ${madrasa.logoText || "MDR"}
                 </div>
                 <div>
-                  <p class="font-arabic text-amber-300 text-lg leading-tight">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>
-                  <h2 class="text-lg sm:text-2xl font-extrabold tracking-wide uppercase">${madrasa.name}</h2>
-                  <p class="text-emerald-100 text-sm font-malayalam">${madrasa.nameMl || ""}</p>
-                  <p class="text-xs text-emerald-200/90 mt-0.5">${madrasa.place} • Sadar Muallim: ${madrasa.sadarMuallim}</p>
+                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">${madrasa.name}</h2>
+                  ${madrasa.nameMl ? `<p class="text-slate-600 text-sm font-malayalam">${madrasa.nameMl}</p>` : ""}
+                  <p class="text-xs text-slate-500 mt-0.5">${madrasa.place} • Sadar Muallim: ${madrasa.sadarMuallim}</p>
                 </div>
               </div>
-              <div class="w-full sm:w-auto text-center sm:text-right bg-emerald-950/50 px-4 py-2.5 rounded-xl border border-emerald-400/20">
-                <div class="text-xs uppercase tracking-wider text-amber-300 font-semibold">Official Marksheet</div>
-                <div class="text-sm font-bold mt-0.5">${exam.academicYear}</div>
-                <div class="text-xs text-emerald-200">${exam.name}</div>
+              <div class="w-full sm:w-auto text-center sm:text-right bg-white px-4 py-2.5 rounded-lg border border-slate-200">
+                <div class="text-[11px] uppercase tracking-wider text-emerald-800 font-semibold">Official Marksheet</div>
+                <div class="text-sm font-bold text-slate-900 mt-0.5">${exam.academicYear}</div>
+                <div class="text-xs text-slate-500">${exam.name}</div>
               </div>
             </div>
           </div>
 
-          <div class="p-4 sm:p-8 print:p-8">
+          <div class="p-4 sm:p-7 print:p-7">
             ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
-              <div class="no-print mb-5 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-amber-900">Multiple published examinations found for this student:</span>
-                <select onchange="window.__switchPublicExam(this.value)" class="w-full sm:w-auto text-base sm:text-xs min-h-[40px] font-semibold bg-white border border-amber-300 rounded-lg px-3 py-1.5 text-slate-800">
+              <div class="no-print mb-5 p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700">Multiple published examinations found for this student:</span>
+                <select onchange="window.__switchPublicExam(this.value)" class="w-full sm:w-auto text-base sm:text-xs min-h-[40px] font-semibold bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-slate-800">
                   ${allPublishedForStudent.map(item => `
                     <option value="${item.exam.id}" ${item.exam.id === exam.id ? "selected" : ""}>${item.exam.name} (${item.exam.academicYear})</option>
                   `).join("")}
@@ -1196,23 +1183,23 @@
             <div class="grid grid-cols-2 sm:grid-cols-5 print:grid-cols-5 gap-2.5 sm:gap-3 mb-6">
               <div class="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
                 <div class="text-xs text-emerald-700 font-medium">Total Obtained</div>
-                <div class="text-lg sm:text-xl font-extrabold text-emerald-950 mt-0.5">${calc.totalObtained}</div>
+                <div class="text-lg sm:text-xl font-bold text-emerald-950 mt-0.5">${calc.totalObtained}</div>
               </div>
               <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                 <div class="text-xs text-slate-600 font-medium">Maximum Marks</div>
-                <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">${calc.maxMarks}</div>
+                <div class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">${calc.maxMarks}</div>
               </div>
               <div class="p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-200">
                 <div class="text-xs text-amber-800 font-medium">Percentage</div>
-                <div class="text-lg sm:text-xl font-extrabold text-amber-950 mt-0.5">${calc.percentage}%</div>
+                <div class="text-lg sm:text-xl font-bold text-amber-950 mt-0.5">${calc.percentage}%</div>
               </div>
               <div class="p-3 sm:p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
                 <div class="text-xs text-indigo-700 font-medium">Grade / Rank</div>
-                <div class="text-lg sm:text-xl font-extrabold text-indigo-950 mt-0.5">${calc.grade} <span class="text-xs font-semibold text-indigo-600">(R: ${rank})</span></div>
+                <div class="text-lg sm:text-xl font-bold text-indigo-950 mt-0.5">${calc.grade} <span class="text-xs font-semibold text-indigo-600">(R: ${rank})</span></div>
               </div>
               <div class="col-span-2 sm:col-span-1 print:col-span-1 p-3 sm:p-3.5 rounded-xl ${isPass ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"} flex flex-col justify-center items-center">
                 <div class="text-[11px] uppercase tracking-wider opacity-90">Status</div>
-                <div class="text-lg font-extrabold tracking-wide">${isPass ? t("pass") : t("fail")}</div>
+                <div class="text-lg font-bold tracking-wide">${isPass ? t("pass") : t("fail")}</div>
               </div>
             </div>
 
@@ -1239,53 +1226,51 @@
 
       return `
         <div class="min-h-screen flex flex-col">
-          <header class="no-print bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+          <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
             <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-800 text-amber-300 font-bold flex items-center justify-center shadow shrink-0">۞</div>
+                <div class="w-9 h-9 rounded-lg bg-emerald-800 text-white font-bold text-sm flex items-center justify-center shrink-0">MM</div>
                 <div class="min-w-0">
-                  <div class="font-bold text-sm sm:text-base text-slate-900 leading-tight truncate">${t("appName")}</div>
+                  <div class="font-semibold text-sm sm:text-base text-slate-900 leading-tight truncate">${t("appName")}</div>
                   <div class="text-xs text-slate-500 truncate">${t("publicResultPortal")}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button onclick="window.__toggleLang()" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50 inline-flex items-center cursor-pointer">${t("langToggle")}</button>
+                <button onclick="window.__toggleLang()" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center cursor-pointer">${t("langToggle")}</button>
                 <button onclick="window.__setRoute('login')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-900 inline-flex items-center cursor-pointer">Admin Login</button>
               </div>
             </div>
           </header>
 
           <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8">
-            <div class="no-print islamic-arch-banner rounded-2xl p-5 sm:p-8 text-white shadow-xl mb-5 sm:mb-6">
-              <div class="relative z-10">
-                <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold mb-2">Student & Parent Self-Service</span>
-                <h1 class="text-xl sm:text-3xl font-extrabold">${t("publicResultPortal")}</h1>
-                <p class="text-emerald-100 text-xs sm:text-sm mt-1">Select your Madrasa and enter both <strong>Madrasa Admission Number</strong> and <strong>Date of Birth</strong> to view published examination results.</p>
-              </div>
+            <div class="no-print bg-white rounded-xl p-5 sm:p-6 border border-slate-200 mb-5">
+              <div class="text-xs font-semibold text-emerald-800 mb-1">Student & Parent Self-Service</div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">${t("publicResultPortal")}</h1>
+              <p class="text-slate-600 text-xs sm:text-sm mt-1">Select your Madrasa and enter both <strong>Madrasa Admission Number</strong> and <strong>Date of Birth</strong> to view published examination results.</p>
             </div>
 
-            <form id="public-result-form" class="no-print glass-card rounded-2xl p-4 sm:p-6 shadow-lg border border-slate-200">
+            <form id="public-result-form" class="no-print bg-white rounded-xl p-4 sm:p-6 border border-slate-200">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("selectMadrasa")} *</label>
-                  <select id="pub-madrasa" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("selectMadrasa")} *</label>
+                  <select id="pub-madrasa" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none">
                     ${activeMadrasas.map(m => `
                       <option value="${m.id}" ${m.id === selectedMadrasaId ? "selected" : ""}>${m.name}</option>
                     `).join("")}
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("admissionNumber")} *</label>
-                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="Enter Admission Number" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium uppercase focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("admissionNumber")} *</label>
+                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="Enter Admission Number" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium uppercase focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("dateOfBirth")} *</label>
-                  <input id="pub-dob" type="date" required value="${selectedDob}" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("dateOfBirth")} *</label>
+                  <input id="pub-dob" type="date" required value="${selectedDob}" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
                 </div>
               </div>
 
               <div class="mt-5 flex justify-end">
-                <button type="submit" class="w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm transition cursor-pointer">
                   ${t("checkResult")}
                 </button>
               </div>
@@ -1307,20 +1292,21 @@
     function renderLoginPage() {
       return `
         <div class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-          <div class="w-full max-w-md glass-card rounded-3xl p-7 sm:p-8 shadow-xl border border-slate-200">
-            <h1 class="text-2xl font-extrabold text-slate-900">${t("login")}</h1>
+          <div class="w-full max-w-md bg-white rounded-xl p-6 sm:p-8 shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold text-emerald-800 mb-1">${t("appName")}</div>
+            <h1 class="text-xl font-bold text-slate-900">${t("login")}</h1>
             <p class="text-xs text-slate-500 mt-1">Sign in with your account credentials.</p>
 
             <form id="login-form" class="mt-6 space-y-4">
               <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("username")}</label>
-                <input id="login-username" type="text" required autocomplete="username" placeholder="Enter username or admin ID" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("username")}</label>
+                <input id="login-username" type="text" required autocomplete="username" placeholder="Enter username or admin ID" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">${t("password")}</label>
-                <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-600 outline-none" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("password")}</label>
+                <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
               </div>
-              <button type="submit" class="w-full min-h-[44px] py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+              <button type="submit" class="w-full min-h-[44px] py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm transition cursor-pointer">
                 ${t("login")}
               </button>
             </form>
@@ -1336,72 +1322,70 @@
 
       return `
         <div class="space-y-6">
-          <div class="islamic-arch-banner rounded-2xl p-6 text-white shadow-lg">
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Centralized Command</div>
-                <h1 class="text-2xl font-extrabold mt-0.5">${t("masterPortal")}</h1>
-                <p class="text-emerald-100 text-sm mt-1">Monitor and manage all Madrasas, class-wise subjects & Hajar, academic years, and examination results.</p>
-              </div>
-              <button onclick="window.__openMadrasaModal()" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-sm shadow cursor-pointer shrink-0">
-                + Add / Register Madrasa
-              </button>
+          <div class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-semibold text-emerald-800">Centralized Administration</div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">${t("masterPortal")}</h1>
+              <p class="text-slate-600 text-sm mt-1">Monitor and manage all Madrasas, class-wise subjects & Hajar, academic years, and examination results.</p>
             </div>
+            <button onclick="window.__openMadrasaModal()" class="min-h-[40px] px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm cursor-pointer shrink-0">
+              + Add / Register Madrasa
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("totalMadrasas")}</div>
-              <div class="text-3xl font-extrabold text-slate-900 mt-1">${state.db.madrasas.length}</div>
-              <div class="text-xs text-emerald-700 font-semibold mt-1">${state.db.madrasas.filter(m => m.active).length} Active Institutions</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("totalMadrasas")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${state.db.madrasas.length}</div>
+              <div class="text-xs text-emerald-700 font-medium mt-1">${state.db.madrasas.filter(m => m.active).length} Active Institutions</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("totalStudents")}</div>
-              <div class="text-3xl font-extrabold text-emerald-800 mt-1">${totalStudents}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("totalStudents")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${totalStudents}</div>
               <div class="text-xs text-slate-500 mt-1">Across all registered Madrasas</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("activeStudents")}</div>
-              <div class="text-3xl font-extrabold text-indigo-800 mt-1">${activeStudents}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("activeStudents")}</div>
+              <div class="text-2xl font-bold text-emerald-800 mt-1">${activeStudents}</div>
               <div class="text-xs text-slate-500 mt-1">${totalStudents - activeStudents} Inactive / Alumni</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("teachers")}</div>
-              <div class="text-3xl font-extrabold text-amber-700 mt-1">${totalTeachers}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("teachers")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${totalTeachers}</div>
               <div class="text-xs text-slate-500 mt-1">Combined Muallim strength</div>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <h3 class="font-bold text-slate-900 mb-3">Madrasa-wise Student & Class Comparison</h3>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <h3 class="font-semibold text-slate-900 mb-3">Madrasa-wise Student & Class Comparison</h3>
               <div class="h-64"><canvas id="chart-madrasa-overview"></canvas></div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <h3 class="font-bold text-slate-900 mb-3">Overall Student Status Breakdown</h3>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <h3 class="font-semibold text-slate-900 mb-3">Overall Student Status Breakdown</h3>
               <div class="h-64"><canvas id="chart-student-status"></canvas></div>
             </div>
           </div>
 
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900 mb-3">Registered Madrasas & Direct Admin Control</h2>
+            <h2 class="text-base font-bold text-slate-900 mb-3">Registered Madrasas & Direct Admin Control</h2>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
               ${state.db.madrasas.map(m => {
                 const mStudents = state.db.students.filter(s => s.madrasaId === m.id);
                 const mActive = mStudents.filter(s => s.status === "Active").length;
                 const mClasses = state.db.classes.filter(c => c.madrasaId === m.id).length;
                 return `
-                  <div class="glass-card rounded-2xl p-5 border ${m.active ? "border-slate-200" : "border-rose-200 bg-rose-50/30"} shadow-sm flex flex-col justify-between gap-4">
+                  <div class="glass-card rounded-xl p-5 border ${m.active ? "border-slate-200" : "border-rose-200 bg-rose-50/30"} shadow-sm flex flex-col justify-between gap-4">
                     <div>
                       <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                          <div class="w-12 h-12 rounded-xl bg-emerald-900 text-amber-300 font-extrabold flex items-center justify-center shrink-0">${m.logoText || "MDR"}</div>
+                          <div class="w-12 h-12 rounded-xl bg-emerald-900 text-amber-300 font-bold flex items-center justify-center shrink-0">${m.logoText || "MDR"}</div>
                           <div>
                             <div class="flex items-center gap-2 flex-wrap">
                               <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${m.code}</span>
                               <span class="text-[11px] font-bold px-2 py-0.5 rounded ${m.active ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${m.active ? t("active") : t("inactive")}</span>
                             </div>
-                            <h3 class="font-extrabold text-slate-900 text-base mt-1">${m.name}</h3>
+                            <h3 class="font-bold text-slate-900 text-base mt-1">${m.name}</h3>
                             <p class="text-xs font-malayalam text-emerald-800 font-medium">${m.nameMl || ""}</p>
                           </div>
                         </div>
@@ -1415,19 +1399,19 @@
 
                       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-center">
                         <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                          <div class="text-sm font-extrabold text-slate-900">${mStudents.length}</div>
+                          <div class="text-sm font-bold text-slate-900">${mStudents.length}</div>
                           <div class="text-[10px] text-slate-500">Students</div>
                         </div>
                         <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200/70">
-                          <div class="text-sm font-extrabold text-emerald-800">${mActive}</div>
+                          <div class="text-sm font-bold text-emerald-800">${mActive}</div>
                           <div class="text-[10px] text-emerald-700">Active</div>
                         </div>
                         <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                          <div class="text-sm font-extrabold text-slate-900">${m.teachersCount || 0}</div>
+                          <div class="text-sm font-bold text-slate-900">${m.teachersCount || 0}</div>
                           <div class="text-[10px] text-slate-500">Teachers</div>
                         </div>
                         <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                          <div class="text-sm font-extrabold text-slate-900">${mClasses}</div>
+                          <div class="text-sm font-bold text-slate-900">${mClasses}</div>
                           <div class="text-[10px] text-slate-500">Classes</div>
                         </div>
                       </div>
@@ -1458,13 +1442,13 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("madrasas")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("madrasas")}</h1>
               <p class="text-sm text-slate-500">Create Madrasas, manage login credentials, activate/deactivate accounts, and inspect data.</p>
             </div>
             <button onclick="window.__openMadrasaModal()" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Add Madrasa</button>
           </div>
 
-          <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
             <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
             <div class="overflow-x-auto table-scroll-wrap">
               <table class="w-full min-w-[700px] text-left text-xs sm:text-sm">
@@ -1519,7 +1503,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("academicYears")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("academicYears")}</h1>
               <p class="text-sm text-slate-500">Manage academic sessions across Madrasas.</p>
             </div>
             <button onclick="window.__openAcademicYearModal()" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Add Academic Year</button>
@@ -1527,10 +1511,10 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${state.db.academicYears.map(ay => `
-              <div class="glass-card rounded-2xl p-4 sm:p-5 border ${ay.isCurrent ? "border-emerald-500 ring-2 ring-emerald-500/15" : "border-slate-200"} flex flex-wrap items-center justify-between gap-3">
+              <div class="glass-card rounded-xl p-4 sm:p-5 border ${ay.isCurrent ? "border-emerald-500 ring-2 ring-emerald-500/15" : "border-slate-200"} flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div class="flex items-center gap-2">
-                    <span class="text-lg font-extrabold text-slate-900">${ay.name}</span>
+                    <span class="text-lg font-bold text-slate-900">${ay.name}</span>
                     ${ay.isCurrent ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Current Session</span>` : ""}
                   </div>
                   <div class="text-xs text-slate-500 mt-1">Period: ${ay.startDate} to ${ay.endDate}</div>
@@ -1549,12 +1533,12 @@
       return `
         <div class="space-y-6">
           <div>
-            <h1 class="text-2xl font-extrabold text-slate-900">${t("systemDesign")}</h1>
+            <h1 class="text-2xl font-bold text-slate-900">${t("systemDesign")}</h1>
             <p class="text-sm text-slate-500">Architecture, class-level subjects & Hajar isolation, and Firebase Firestore structure.</p>
           </div>
 
-          <div class="glass-card rounded-2xl p-6 border border-slate-200 space-y-4 text-sm">
-            <h2 class="text-base font-extrabold text-emerald-900">1. Per-Class Subjects & Hajar Isolation</h2>
+          <div class="glass-card rounded-xl p-6 border border-slate-200 space-y-4 text-sm">
+            <h2 class="text-base font-bold text-emerald-900">1. Per-Class Subjects & Hajar Isolation</h2>
             <p class="text-slate-600 leading-relaxed">
               Each class/division maintains its own independent <strong>totalHajar</strong> and <strong>subjects[]</strong> curriculum list, while each student tracks their individual <strong>studentHajar</strong> against their assigned class's <strong>totalHajar</strong>.
             </p>
@@ -1578,62 +1562,69 @@
 
       return `
         <div class="space-y-6">
-          <div class="islamic-arch-banner rounded-2xl p-6 text-white shadow-lg">
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">${madrasa.code} • ${madrasa.place}</div>
-                <h1 class="text-2xl font-extrabold mt-0.5">${madrasa.name}</h1>
-                <p class="text-emerald-100 text-sm font-malayalam">${madrasa.nameMl || ""}</p>
-                <p class="text-xs text-emerald-200 mt-1">Sadar Muallim: <strong>${madrasa.sadarMuallim}</strong></p>
+          <div class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${madrasa.code}</span>
+                <span>${madrasa.place}</span>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="window.__openClassModal('${mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm inline-flex items-center cursor-pointer">+ Add Class</button>
-                <button onclick="window.__openStudentModal(null, '${mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
-              </div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">${madrasa.name}</h1>
+              ${madrasa.nameMl ? `<p class="text-slate-600 text-sm font-malayalam mt-0.5">${madrasa.nameMl}</p>` : ""}
+              <p class="text-xs text-slate-500 mt-1">Sadar Muallim: <strong class="text-slate-800">${madrasa.sadarMuallim}</strong></p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="window.__openClassModal('${mId}')" class="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm inline-flex items-center cursor-pointer">+ Add Class</button>
+              <button onclick="window.__openStudentModal(null, '${mId}')" class="min-h-[40px] px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("totalStudents")}</div>
-              <div class="text-3xl font-extrabold text-slate-900 mt-1">${students.length}</div>
-              <div class="text-xs text-emerald-700 font-semibold mt-1">${activeStudents} ${t("active")}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("totalStudents")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${students.length}</div>
+              <div class="text-xs text-emerald-700 font-medium mt-1">${activeStudents} ${t("active")}</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("classes")}</div>
-              <div class="text-3xl font-extrabold text-emerald-800 mt-1">${classes.length}</div>
-              <div class="text-xs text-slate-500 mt-1">Each with own Subjects & Hajar</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("classes")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${classes.length}</div>
+              <div class="text-xs text-slate-500 mt-1">Per-class Subjects & Hajar</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("teachers")}</div>
-              <div class="text-3xl font-extrabold text-indigo-800 mt-1">${madrasa.teachersCount || 0}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("teachers")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${madrasa.teachersCount || 0}</div>
               <div class="text-xs text-slate-500 mt-1">Active Muallims</div>
             </div>
-            <div class="glass-card rounded-2xl p-5 border border-slate-200">
-              <div class="text-xs font-bold uppercase text-slate-500">${t("examinations")}</div>
-              <div class="text-3xl font-extrabold text-amber-700 mt-1">${exams.length}</div>
+            <div class="bg-white rounded-xl p-5 border border-slate-200">
+              <div class="text-xs font-semibold text-slate-500">${t("examinations")}</div>
+              <div class="text-2xl font-bold text-slate-900 mt-1">${exams.length}</div>
               <div class="text-xs text-slate-500 mt-1">${exams.filter(e => e.published).length} ${t("published")}</div>
             </div>
           </div>
 
           <!-- Class-wise Hajar & Subjects Overview -->
-          <div class="glass-card rounded-2xl p-5 border border-slate-200">
-            <h3 class="font-bold text-slate-900 mb-3">Class-wise Total Hajar & Subjects Summary</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${classes.map(c => `
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-slate-900 text-sm">${c.name} - ${c.division}</span>
-                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-xs font-extrabold">Hajar: ${c.totalHajar || 0}</span>
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h3 class="font-semibold text-slate-900 text-sm sm:text-base">Class-wise Total Hajar & Subjects Summary</h3>
+              <span class="text-xs text-slate-500">${classes.length} classes</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${classes.length ? classes.map(c => `
+                <div class="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-sm hover:bg-slate-50/60">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="font-semibold text-slate-900">${c.name} - ${c.division}</span>
+                    ${c.muallimName ? `<span class="text-xs text-slate-500 truncate">• ${c.muallimName}</span>` : ""}
                   </div>
-                  <div class="text-xs text-slate-500 mt-1">${(c.subjects || []).length} Subjects configured</div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">${(c.subjects || []).length} Subjects</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">Hajar: ${c.totalHajar || 0}</span>
+                  </div>
                 </div>
-              `).join("")}
+              `).join("") : `<div class="px-5 py-6 text-sm text-slate-500 text-center">No classes configured yet.</div>`}
             </div>
           </div>
 
-          <div class="glass-card rounded-2xl p-5 border border-slate-200">
-            <h3 class="font-bold text-slate-900 mb-3">Class-wise Student Distribution</h3>
+          <div class="bg-white rounded-xl p-5 border border-slate-200">
+            <h3 class="font-semibold text-slate-900 text-sm sm:text-base mb-3">Class-wise Student Distribution</h3>
             <div class="h-64"><canvas id="chart-class-students"></canvas></div>
           </div>
         </div>
@@ -1658,13 +1649,13 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${isAllMadrasasMaster ? t("allStudents") : t("students")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${isAllMadrasasMaster ? t("allStudents") : t("students")}</h1>
               <p class="text-sm text-slate-500">Manage student profiles, unique admission numbers per Madrasa, DOB, class assignment, and Student Hajar.</p>
             </div>
             <button onclick="window.__openStudentModal(null, '${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
           </div>
 
-          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+          <div class="glass-card rounded-xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             ${isAllMadrasasMaster ? `
               <select onchange="window.__setStudentFilterMadrasa(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
                 <option value="ALL" ${mId === "ALL" ? "selected" : ""}>All Madrasas</option>
@@ -1674,7 +1665,7 @@
             <input type="text" value="${state.studentSearch || ""}" oninput="window.__setStudentSearch(this.value)" placeholder="Search by name, admission no, father's name, class..." class="w-full sm:flex-1 sm:min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
 
-          <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
             <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
             <div class="overflow-x-auto table-scroll-wrap">
               <table class="w-full min-w-[720px] text-left text-xs sm:text-sm">
@@ -1710,7 +1701,7 @@
                         </td>
                         ${isAllMadrasasMaster ? `<td class="py-2.5 px-2.5 sm:px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${md?.name || s.madrasaId}</td>` : ""}
                         <td class="py-2.5 px-2.5 sm:px-4 font-medium whitespace-nowrap">${s.className} - ${s.division}</td>
-                        <td class="py-2.5 px-2.5 sm:px-4 font-extrabold text-indigo-800 whitespace-nowrap">${s.studentHajar ?? 0} <span class="text-xs font-semibold text-slate-400">/ ${clsTotalHajar}</span></td>
+                        <td class="py-2.5 px-2.5 sm:px-4 font-bold text-indigo-800 whitespace-nowrap">${s.studentHajar ?? 0} <span class="text-xs font-semibold text-slate-400">/ ${clsTotalHajar}</span></td>
                         <td class="py-2.5 px-2.5 sm:px-4 whitespace-nowrap">
                           <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${s.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${s.status}</span>
                         </td>
@@ -1741,8 +1732,10 @@
       const madrasaClasses = state.db.classes.filter(c => c.madrasaId === mId);
 
       const filteredMuallims = allMuallims.filter(m => {
-        const cls = madrasaClasses.find(c => c.id === m.assignedClassId);
-        const clsLabel = cls ? `${cls.name} ${cls.division}`.toLowerCase() : "";
+        const assignedClasses = getMuallimAssignedClassIds(m)
+          .map(cid => madrasaClasses.find(c => c.id === cid))
+          .filter(Boolean);
+        const clsLabel = assignedClasses.map(c => `${c.name} ${c.division}`).join(" ").toLowerCase();
         const matchesStatus = statusFilter === "ALL" || m.status === statusFilter;
         const matchesQuery = !searchQ ||
           (m.fullName || "").toLowerCase().includes(searchQ) ||
@@ -1757,7 +1750,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("muallims")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("muallims")}</h1>
               <p class="text-sm text-slate-500">Manage Muallims, roles, qualifications, and class assignments. Active count (${activeCount}) syncs automatically with ${madrasa.name}.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1766,7 +1759,7 @@
             </div>
           </div>
 
-          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+          <div class="glass-card rounded-xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             <select onchange="window.__setMuallimStatusFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
               <option value="ALL" ${statusFilter === "ALL" ? "selected" : ""}>All Status (${allMuallims.length})</option>
               <option value="Active" ${statusFilter === "Active" ? "selected" : ""}>Active (${activeCount})</option>
@@ -1775,7 +1768,7 @@
             <input type="text" value="${state.muallimSearch || ""}" oninput="window.__setMuallimSearch(this.value)" placeholder="Search by name, role, phone, qualification, class..." class="w-full sm:flex-1 sm:min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
 
-          <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
             <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
             <div class="overflow-x-auto table-scroll-wrap">
               <table class="w-full min-w-[700px] text-left text-xs sm:text-sm">
@@ -1785,14 +1778,16 @@
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Role</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Qualification</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Phone</th>
-                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Assigned Class</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Assigned Classes</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Status</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                   ${filteredMuallims.length ? filteredMuallims.map(mu => {
-                    const cls = madrasaClasses.find(c => c.id === mu.assignedClassId);
+                    const assignedClasses = getMuallimAssignedClassIds(mu)
+                      .map(cid => madrasaClasses.find(c => c.id === cid))
+                      .filter(Boolean);
                     return `
                       <tr class="hover:bg-slate-50">
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 min-w-[160px]">
@@ -1806,9 +1801,9 @@
                         </td>
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-slate-700">${mu.qualification || "-"}</td>
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-mono text-xs text-slate-700 whitespace-nowrap">${mu.phone || "-"}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">
-                          ${cls
-                            ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 text-xs font-bold">${cls.name} - ${cls.division}</span>`
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 min-w-[160px]">
+                          ${assignedClasses.length
+                            ? `<div class="flex flex-wrap gap-1.5">${assignedClasses.map(cls => `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 text-xs font-bold whitespace-nowrap">${cls.name} - ${cls.division}</span>`).join("")}</div>`
                             : `<span class="text-xs text-slate-400">Unassigned</span>`
                           }
                         </td>
@@ -1840,7 +1835,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("classes")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("classes")}</h1>
               <p class="text-sm text-slate-500">Each class has its own separate <strong>Total Hajar</strong> and <strong>Subjects</strong> list.</p>
             </div>
             <button onclick="window.__openClassModal('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Add Class / Division</button>
@@ -1851,16 +1846,16 @@
               const cStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && s.classId === c.id);
               const cSubjects = c.subjects || [];
               return `
-                <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="glass-card rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
                   <div>
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                      <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-extrabold">${c.academicYear}</span>
+                      <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">${c.academicYear}</span>
                       <div class="flex items-center gap-2">
-                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-xs font-extrabold">Total Hajar: ${c.totalHajar || 0}</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-xs font-bold">Total Hajar: ${c.totalHajar || 0}</span>
                         <span class="text-xs font-bold text-slate-600">${cStudents.length} Students</span>
                       </div>
                     </div>
-                    <h3 class="text-lg font-extrabold text-slate-900 mt-2">${c.name} — Division ${c.division}</h3>
+                    <h3 class="text-lg font-bold text-slate-900 mt-2">${c.name} — Division ${c.division}</h3>
                     <p class="text-xs text-slate-500 mt-1">Class Muallim: <strong class="text-slate-700">${c.muallimName || "Assigned"}</strong></p>
 
                     <div class="mt-3 pt-3 border-t border-slate-100">
@@ -1903,11 +1898,11 @@
       return `
         <div class="space-y-5">
           <div>
-            <h1 class="text-2xl font-extrabold text-slate-900">${t("attendance")}</h1>
+            <h1 class="text-2xl font-bold text-slate-900">${t("attendance")}</h1>
             <p class="text-sm text-slate-500">Select a class to set its separate <strong>Class Total Hajar</strong> and update each student's <strong>Student Hajar</strong>.</p>
           </div>
 
-          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
+          <div class="glass-card rounded-xl p-3.5 sm:p-4 border border-slate-200 flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
               <label class="text-xs font-bold uppercase text-slate-600">Select Class:</label>
               <select onchange="window.__setAttendanceClass(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
@@ -1918,13 +1913,13 @@
             ${activeClass ? `
               <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <label class="text-xs font-bold uppercase text-slate-600">${activeClass.name}-${activeClass.division} Total Hajar:</label>
-                <input id="class-total-hajar-input" type="number" min="0" value="${totalHajarVal}" class="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-extrabold text-indigo-900 outline-none focus:ring-2 focus:ring-emerald-600" />
+                <input id="class-total-hajar-input" type="number" min="0" value="${totalHajarVal}" class="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-bold text-indigo-900 outline-none focus:ring-2 focus:ring-emerald-600" />
                 <button onclick="window.__saveClassTotalHajar('${activeClass.id}')" class="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold shadow inline-flex items-center cursor-pointer">Save Class Total Hajar</button>
               </div>
             ` : ""}
           </div>
 
-          <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
             <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
             <div class="overflow-x-auto table-scroll-wrap">
               <table class="w-full min-w-[640px] text-left text-xs sm:text-sm">
@@ -1949,8 +1944,8 @@
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${st.className} - ${st.division}</td>
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">
                           <div class="inline-flex items-center gap-1.5">
-                            <input id="sh-${st.id}" type="number" min="0" value="${sHajar}" class="w-20 sm:w-24 text-center rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-sm min-h-[40px] font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none" />
-                            <button type="button" onclick="window.__incrementStudentHajar('${st.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold inline-flex items-center justify-center shrink-0 cursor-pointer">+1</button>
+                            <input id="sh-${st.id}" type="number" min="0" value="${sHajar}" class="w-20 sm:w-24 text-center rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-sm min-h-[40px] font-bold text-slate-900 focus:ring-2 focus:ring-emerald-600 outline-none" />
+                            <button type="button" onclick="window.__incrementStudentHajar('${st.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold inline-flex items-center justify-center shrink-0 cursor-pointer">+1</button>
                           </div>
                         </td>
                         <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center font-bold text-indigo-800 whitespace-nowrap">${pct}%</td>
@@ -1978,7 +1973,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("examinations")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("examinations")}</h1>
               <p class="text-sm text-slate-500">Create examinations per class using that class's configured subjects, and publish/unpublish results.</p>
             </div>
             <button onclick="window.__openExamModal('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Create Examination</button>
@@ -1988,7 +1983,7 @@
             ${exams.map(ex => {
               const cls = state.db.classes.find(c => c.id === ex.classId);
               return `
-                <div class="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between gap-4">
+                <div class="glass-card rounded-xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between gap-4">
                   <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${ex.academicYear} • ${cls ? `${cls.name} - ${cls.division}` : "All"}</span>
@@ -1996,7 +1991,7 @@
                         ${ex.published ? "✓ " + t("published") : "Draft (" + t("draft") + ")"}
                       </button>
                     </div>
-                    <h3 class="text-lg font-extrabold text-slate-900 mt-2">${ex.name}</h3>
+                    <h3 class="text-lg font-bold text-slate-900 mt-2">${ex.name}</h3>
                     <div class="mt-3 space-y-1">
                       <div class="text-[11px] font-bold uppercase text-slate-400">Subjects (${ex.subjects.length})</div>
                       ${ex.subjects.map(s => `
@@ -2035,7 +2030,7 @@
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("marksEntry")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("marksEntry")}</h1>
               <p class="text-sm text-slate-500">Enter subject-wise marks with automatic total, percentage, grade, and rank calculation.</p>
             </div>
             <select onchange="window.__setSelectedExam(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
@@ -2043,8 +2038,8 @@
             </select>
           </div>
 
-          ${!exam ? `<div class="glass-card p-6 rounded-2xl text-sm text-slate-500">Create an examination first to enter marks.</div>` : `
-            <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+          ${!exam ? `<div class="glass-card p-6 rounded-xl text-sm text-slate-500">Create an examination first to enter marks.</div>` : `
+            <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
               <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
               <div class="overflow-x-auto table-scroll-wrap">
                 <table class="w-full min-w-[680px] text-left text-xs sm:text-sm">
@@ -2078,9 +2073,9 @@
                               </td>
                             `;
                           }).join("")}
-                          <td class="py-2.5 px-2.5 sm:px-3 text-center font-extrabold text-slate-900 whitespace-nowrap">${calc.totalObtained}/${calc.maxMarks}</td>
+                          <td class="py-2.5 px-2.5 sm:px-3 text-center font-bold text-slate-900 whitespace-nowrap">${calc.totalObtained}/${calc.maxMarks}</td>
                           <td class="py-2.5 px-2.5 sm:px-3 text-center font-bold text-emerald-800 whitespace-nowrap">${calc.percentage}%</td>
-                          <td class="py-2.5 px-2.5 sm:px-3 text-center font-extrabold text-indigo-800 whitespace-nowrap">${calc.grade}</td>
+                          <td class="py-2.5 px-2.5 sm:px-3 text-center font-bold text-indigo-800 whitespace-nowrap">${calc.grade}</td>
                           <td class="py-2.5 px-2.5 sm:px-3 text-center whitespace-nowrap">
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${calc.status === "PASS" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${calc.status}</span>
                           </td>
@@ -2128,7 +2123,7 @@
         <div class="space-y-6">
           <div class="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${t("results")}</h1>
+              <h1 class="text-2xl font-bold text-slate-900">${t("results")}</h1>
               <p class="text-sm text-slate-500">View class-wise result sheets and generate individual PDF marksheets.</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -2144,7 +2139,7 @@
           </div>
 
           ${exam ? `
-            <div class="no-print glass-card rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="no-print glass-card rounded-xl border border-slate-200 overflow-hidden">
               <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
               <div class="overflow-x-auto table-scroll-wrap">
                 <table class="w-full min-w-[680px] text-left text-xs sm:text-sm">
@@ -2167,12 +2162,12 @@
                       const calc = calculateStudentResult(exam, mk);
                       return `
                         <tr class="hover:bg-slate-50 ${st.id === selectedPreviewStudentId ? "bg-emerald-50/60" : ""}">
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-extrabold text-amber-800 whitespace-nowrap">${ranks[st.id] || "-"}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-amber-800 whitespace-nowrap">${ranks[st.id] || "-"}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-mono text-xs font-bold whitespace-nowrap">${st.admissionNo}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-slate-900 min-w-[140px]">${st.fullName}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-bold whitespace-nowrap">${calc.totalObtained} / ${calc.maxMarks}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-bold text-emerald-800 whitespace-nowrap">${calc.percentage}%</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center font-extrabold text-indigo-800 whitespace-nowrap">${calc.grade}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center font-bold text-indigo-800 whitespace-nowrap">${calc.grade}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${calc.status === "PASS" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${calc.status}</span>
                           </td>
@@ -2201,12 +2196,12 @@
       return `
         <div class="space-y-5">
           <div>
-            <h1 class="text-2xl font-extrabold text-slate-900">${t("reports")}</h1>
+            <h1 class="text-2xl font-bold text-slate-900">${t("reports")}</h1>
             <p class="text-sm text-slate-500">Export class-wise student Hajar lists and exam results to Excel/CSV.</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+            <div class="glass-card rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
               <div>
                 <h3 class="font-bold text-slate-900">Student Admission & Class Hajar Report</h3>
                 <p class="text-xs text-slate-500 mt-1">${students.length} student records with class-wise Total Hajar & Student Hajar.</p>
@@ -2214,7 +2209,7 @@
               <button onclick="window.__exportStudentsCsv('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
             </div>
 
-            <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+            <div class="glass-card rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
               <div>
                 <h3 class="font-bold text-slate-900">Examination & Result Report</h3>
                 <p class="text-xs text-slate-500 mt-1">${marks.length} student mark sheets calculated.</p>
@@ -2222,7 +2217,7 @@
               <button onclick="window.__exportResultsCsv('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
             </div>
 
-            <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+            <div class="glass-card rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
               <div>
                 <h3 class="font-bold text-slate-900">Muallims Directory Report</h3>
                 <p class="text-xs text-slate-500 mt-1">${(state.db.muallims || []).filter(m => m.madrasaId === madrasa.id).length} Muallim records with roles & class assignments.</p>
@@ -2282,20 +2277,20 @@
         <div class="min-h-screen flex flex-col lg:flex-row">
           <div id="mobile-nav-backdrop" onclick="window.__closeMobileNav()" class="no-print fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs transition-opacity duration-200 lg:hidden ${state.mobileNavOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}"></div>
 
-          <aside id="mobile-nav-drawer" class="no-print fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:static lg:w-64 bg-emerald-950 text-white flex flex-col justify-between shrink-0 overflow-y-auto transform transition-transform duration-200 ease-out lg:translate-x-0 ${state.mobileNavOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"}">
+          <aside id="mobile-nav-drawer" class="no-print fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:static lg:w-64 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0 overflow-y-auto transform transition-transform duration-200 ease-out lg:translate-x-0 ${state.mobileNavOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"}">
             <div>
-              <div class="p-4 sm:p-5 border-b border-emerald-800/70 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 font-extrabold flex items-center justify-center text-lg shrink-0">۞</div>
+              <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-800 text-white font-bold flex items-center justify-center text-sm shrink-0">${activeMadrasa ? (activeMadrasa.logoText || "MD").slice(0, 3) : "MM"}</div>
                 <div class="min-w-0 flex-1">
-                  <div class="font-extrabold text-sm truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
-                  <div class="text-[11px] text-emerald-300 truncate">${isMaster ? "Central Admin" : "Madrasa Admin"}</div>
+                  <div class="font-semibold text-sm text-white truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${isMaster ? "Central Admin" : "Madrasa Admin"}</div>
                 </div>
-                <button type="button" onclick="window.__closeMobileNav()" aria-label="Close navigation menu" class="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-emerald-200 hover:bg-emerald-900 hover:text-white text-lg font-bold shrink-0 cursor-pointer">✕</button>
+                <button type="button" onclick="window.__closeMobileNav()" aria-label="Close navigation menu" class="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white text-lg font-semibold shrink-0 cursor-pointer">✕</button>
               </div>
 
               ${isMaster && state.activeMadrasaContext ? `
                 <div class="px-4 pt-4">
-                  <button onclick="window.__exitMadrasaWorkspace()" class="w-full min-h-[40px] py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                  <button onclick="window.__exitMadrasaWorkspace()" class="w-full min-h-[40px] py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
                     <span>←</span><span>All Madrasas</span>
                   </button>
                 </div>
@@ -2305,8 +2300,8 @@
                 ${navItems.map(item => {
                   const active = state.route === item.id;
                   return `
-                    <button onclick="window.__setRoute('${item.id}')" class="w-full min-h-[42px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
-                      active ? "bg-emerald-700 text-white shadow" : "text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white"
+                    <button onclick="window.__setRoute('${item.id}')" class="w-full min-h-[42px] flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                      active ? "bg-emerald-800 text-white font-semibold" : "text-slate-300 hover:bg-slate-800 hover:text-white"
                     }">
                       <span>${item.icon}</span>
                       <span class="truncate">${item.label}</span>
@@ -2316,32 +2311,32 @@
               </nav>
             </div>
 
-            <div class="p-4 border-t border-emerald-800/70 space-y-2.5">
-              <div id="cloud-sync-badge" class="flex items-center gap-2 text-[11px] text-emerald-200 bg-emerald-900/60 px-3 py-1.5 rounded-lg">
+            <div class="p-4 border-t border-slate-800 space-y-2.5">
+              <div id="cloud-sync-badge" class="flex items-center gap-2 text-[11px] text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-lg">
                 <span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${cloudStatusText}</span>
               </div>
-              <div class="text-xs text-emerald-200/80 truncate px-1">${state.session.displayName}</div>
-              <button onclick="window.__closeMobileNav(); window.__openAccountSettingsModal()" class="w-full min-h-[40px] py-2 px-3 rounded-lg bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-700/60 text-xs font-bold text-emerald-100 cursor-pointer">
+              <div class="text-xs text-slate-400 truncate px-1">${state.session.displayName}</div>
+              <button onclick="window.__closeMobileNav(); window.__openAccountSettingsModal()" class="w-full min-h-[40px] py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
                 ${isMaster ? t("accountSettings") : t("changePassword")}
               </button>
               <div class="flex gap-2">
-                <button onclick="window.__closeMobileNav(); window.__toggleLang()" class="flex-1 min-h-[40px] py-2 rounded-lg bg-emerald-900 hover:bg-emerald-800 text-xs font-bold cursor-pointer">${t("langToggle")}</button>
-                <button onclick="window.__closeMobileNav(); window.__logout()" class="flex-1 min-h-[40px] py-2 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">${t("logout")}</button>
+                <button onclick="window.__closeMobileNav(); window.__toggleLang()" class="flex-1 min-h-[40px] py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">${t("langToggle")}</button>
+                <button onclick="window.__closeMobileNav(); window.__logout()" class="flex-1 min-h-[40px] py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer">${t("logout")}</button>
               </div>
             </div>
           </aside>
 
           <div class="flex-1 flex flex-col min-w-0">
-            <header class="no-print bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30">
+            <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30">
               <div class="flex items-center gap-2.5 min-w-0">
-                <button type="button" onclick="window.__toggleMobileNav()" aria-label="Open navigation menu" class="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-lg font-bold shrink-0 cursor-pointer">
+                <button type="button" onclick="window.__toggleMobileNav()" aria-label="Open navigation menu" class="lg:hidden min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-lg font-semibold shrink-0 cursor-pointer">
                   ☰
                 </button>
-                <div class="text-xs sm:text-sm font-bold text-slate-700 truncate">
+                <div class="text-xs sm:text-sm font-semibold text-slate-700 truncate">
                   ${activeMadrasa ? `${activeMadrasa.name} • Sadar Muallim: ${activeMadrasa.sadarMuallim}` : t("appName")}
                 </div>
               </div>
-              <button onclick="window.__setRoute('public_result')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold shrink-0 inline-flex items-center cursor-pointer">
+              <button onclick="window.__setRoute('public_result')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold shrink-0 inline-flex items-center cursor-pointer">
                 Public Result View ↗
               </button>
             </header>
@@ -2425,7 +2420,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${m ? "Edit Madrasa & Admin Login" : "Register New Madrasa"}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${m ? "Edit Madrasa & Admin Login" : "Register New Madrasa"}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="madrasa-form" class="mt-4 space-y-3 text-sm">
@@ -2520,7 +2515,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">Add Academic Year</h3>
+            <h3 class="text-lg font-bold text-slate-900">Add Academic Year</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="ay-form" class="mt-4 space-y-3 text-sm">
@@ -2578,7 +2573,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${st ? t("editStudent") : t("addStudent")}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${st ? t("editStudent") : t("addStudent")}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="student-form" class="mt-4 space-y-3 text-sm">
@@ -2714,12 +2709,13 @@
       const mu = muallimId ? state.db.muallims.find(x => x.id === muallimId) : null;
       const targetMadrasaId = mu?.madrasaId || madrasaId || getScopedMadrasa().id;
       const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
-      const roles = ["Sadar Muallim", "Senior Muallim", "Class Muallim", "Assistant Muallim", "Hifz Muallim", "Guest Muallim"];
+      const selectedClassIds = new Set(getMuallimAssignedClassIds(mu));
+      const roles = ["Sadar Muallim", "Mudarris", "Muallim", "Muallima", "Senior Muallim", "Class Muallim", "Assistant Muallim", "Hifz Muallim"];
 
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${mu ? t("editMuallim") : t("addMuallim")}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${mu ? t("editMuallim") : t("addMuallim")}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="muallim-form" class="mt-4 space-y-3 text-sm">
@@ -2731,7 +2727,7 @@
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Role *</label>
                 <select name="role" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
-                  ${roles.map(r => `<option value="${r}" ${(mu?.role || "Class Muallim") === r ? "selected" : ""}>${r}</option>`).join("")}
+                  ${roles.map(r => `<option value="${r}" ${(mu?.role || "Muallim") === r ? "selected" : ""}>${r}</option>`).join("")}
                 </select>
               </div>
             </div>
@@ -2745,21 +2741,25 @@
                 <input name="qualification" value="${mu?.qualification || ""}" placeholder="Faizy, Wafy, Darimi..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Assigned Class</label>
-                <select name="assignedClassId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
-                  <option value="">-- Unassigned --</option>
-                  ${madrasaClasses.map(c => `<option value="${c.id}" ${mu?.assignedClassId === c.id ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
-                <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
-                  <option value="Active" ${mu?.status === "Active" || !mu ? "selected" : ""}>Active</option>
-                  <option value="Inactive" ${mu?.status === "Inactive" ? "selected" : ""}>Inactive</option>
-                </select>
-              </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Assigned Classes / Divisions (Select Multiple)</label>
+              ${madrasaClasses.length ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                  ${madrasaClasses.map(c => `
+                    <label class="min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 cursor-pointer text-xs font-semibold text-slate-800">
+                      <input type="checkbox" name="assignedClassIds" value="${c.id}" ${selectedClassIds.has(c.id) ? "checked" : ""} class="w-4 h-4 accent-emerald-700 rounded shrink-0 text-base" />
+                      <span class="truncate">${c.name} - ${c.division}</span>
+                    </label>
+                  `).join("")}
+                </div>
+              ` : `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">No classes created for this Madrasa yet.</div>`}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+              <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                <option value="Active" ${mu?.status === "Active" || !mu ? "selected" : ""}>Active</option>
+                <option value="Inactive" ${mu?.status === "Inactive" ? "selected" : ""}>Inactive</option>
+              </select>
             </div>
             <div class="flex justify-end gap-2 pt-4">
               <button type="button" onclick="closeModal()" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">${t("cancel")}</button>
@@ -2772,17 +2772,19 @@
       document.getElementById("muallim-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
+        const assignedClassIds = fd.getAll("assignedClassIds").map(v => String(v).trim()).filter(Boolean);
         const obj = {
           fullName: String(fd.get("fullName") || "").trim(),
-          role: String(fd.get("role") || "Class Muallim").trim(),
+          role: String(fd.get("role") || "Muallim").trim(),
           phone: String(fd.get("phone") || "").trim(),
           qualification: String(fd.get("qualification") || "").trim(),
-          assignedClassId: String(fd.get("assignedClassId") || "").trim(),
+          assignedClassIds,
           status: String(fd.get("status") || "Active").trim()
         };
 
         if (mu) {
           Object.assign(mu, obj);
+          delete mu.assignedClassId;
           showToast("Muallim record updated!");
         } else {
           state.db.muallims.push({
@@ -2793,11 +2795,7 @@
           showToast("New Muallim added!");
         }
 
-        if (obj.assignedClassId) {
-          const assignedCls = state.db.classes.find(c => c.id === obj.assignedClassId && c.madrasaId === targetMadrasaId);
-          if (assignedCls) assignedCls.muallimName = obj.fullName;
-        }
-
+        syncClassMuallimNames(targetMadrasaId);
         syncMadrasaTeachersCount(targetMadrasaId);
         commitDB(true);
         closeModal();
@@ -2810,7 +2808,10 @@
       const target = (state.db.muallims || []).find(m => m.id === muallimId);
       const madrasaId = target?.madrasaId;
       state.db.muallims = (state.db.muallims || []).filter(m => m.id !== muallimId);
-      if (madrasaId) syncMadrasaTeachersCount(madrasaId);
+      if (madrasaId) {
+        syncClassMuallimNames(madrasaId);
+        syncMadrasaTeachersCount(madrasaId);
+      }
       commitDB(true);
       showToast("Muallim deleted.");
       render();
@@ -2819,13 +2820,16 @@
     window.__exportMuallimsCsv = (madrasaId) => {
       const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
       const rows = (state.db.muallims || []).filter(m => m.madrasaId === madrasaId).map(m => {
-        const cls = classes.find(c => c.id === m.assignedClassId);
+        const assigned = getMuallimAssignedClassIds(m)
+          .map(cid => classes.find(c => c.id === cid))
+          .filter(Boolean)
+          .map(c => `${c.name} - ${c.division}`);
         return {
           FullName: m.fullName,
           Role: m.role,
           Qualification: m.qualification || "",
           Phone: m.phone || "",
-          AssignedClass: cls ? `${cls.name} - ${cls.division}` : "Unassigned",
+          AssignedClasses: assigned.length ? assigned.join(", ") : "Unassigned",
           Status: m.status
         };
       });
@@ -2846,7 +2850,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${cls ? "Edit Class, Subjects & Hajar" : "Add Class, Subjects & Hajar"}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${cls ? "Edit Class, Subjects & Hajar" : "Add Class, Subjects & Hajar"}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="class-form" class="mt-4 space-y-3 text-sm">
@@ -2911,6 +2915,7 @@
           academicYear: fd.get("academicYear").trim(),
           subjects
         };
+        let targetClassId = cls?.id || ("cls-" + Date.now());
         if (cls) {
           Object.assign(cls, obj);
           state.db.students.forEach(st => {
@@ -2921,8 +2926,19 @@
           });
           showToast("Class subjects & Hajar updated!");
         } else {
-          state.db.classes.push({ id: "cls-" + Date.now(), madrasaId, ...obj });
+          state.db.classes.push({ id: targetClassId, madrasaId, ...obj });
           showToast("Class created!");
+        }
+        const pickedMuallim = (state.db.muallims || []).find(m => m.madrasaId === madrasaId && m.fullName === obj.muallimName);
+        if (pickedMuallim) {
+          const ids = getMuallimAssignedClassIds(pickedMuallim);
+          if (!ids.includes(targetClassId)) {
+            pickedMuallim.assignedClassIds = [...ids, targetClassId];
+          }
+        } else if (!obj.muallimName) {
+          (state.db.muallims || []).filter(m => m.madrasaId === madrasaId).forEach(m => {
+            m.assignedClassIds = getMuallimAssignedClassIds(m).filter(id => id !== targetClassId);
+          });
         }
         commitDB(true);
         closeModal();
@@ -2933,6 +2949,9 @@
     window.__deleteClass = (classId) => {
       if (!confirm("Delete this class?")) return;
       state.db.classes = state.db.classes.filter(c => c.id !== classId);
+      (state.db.muallims || []).forEach(m => {
+        m.assignedClassIds = getMuallimAssignedClassIds(m).filter(id => id !== classId);
+      });
       commitDB(true);
       showToast("Class deleted.");
       render();
@@ -2990,7 +3009,7 @@
       openModal(`
         <div class="p-4 sm:p-6">
           <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-            <h3 class="text-lg font-extrabold text-slate-900">${ex ? "Edit Examination" : "Create Examination"}</h3>
+            <h3 class="text-lg font-bold text-slate-900">${ex ? "Edit Examination" : "Create Examination"}</h3>
             <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
           </div>
           <form id="exam-form" class="mt-4 space-y-3 text-sm">

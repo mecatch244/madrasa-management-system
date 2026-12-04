@@ -150,6 +150,9 @@
         academicYears: "Academic Years",
         systemDesign: "System & DB Design",
         students: "Students",
+        muallims: "Muallims (Teachers)",
+        addMuallim: "Add New Muallim",
+        editMuallim: "Edit Muallim",
         classes: "Classes, Subjects & Hajar",
         attendance: "Class Hajar (Attendance)",
         examinations: "Examinations",
@@ -203,6 +206,9 @@
         academicYears: "അക്കാദമിക് വർഷങ്ങൾ",
         systemDesign: "സിസ്റ്റം & DB ഘടന",
         students: "വിദ്യാർത്ഥികൾ",
+        muallims: "മുഅല്ലിമീങ്ങൾ (Teachers)",
+        addMuallim: "പുതിയ മുഅല്ലിമിനെ ചേർക്കുക",
+        editMuallim: "മുഅല്ലിം വിവരങ്ങൾ തിരുത്തുക",
         classes: "ക്ലാസ്സ്, വിഷയങ്ങൾ & ഹാജർ",
         attendance: "ക്ലാസ്സ് ഹാജർ (Hajar)",
         examinations: "പരീക്ഷകൾ",
@@ -264,7 +270,7 @@
             logoText: "IHSM",
             adminUsername: "madrasa1",
             adminPassword: "123",
-            teachersCount: 14,
+            teachersCount: 3,
             active: true,
             currentAcademicYear: "2025-2026"
           },
@@ -280,9 +286,71 @@
             logoText: "RSM",
             adminUsername: "madrasa2",
             adminPassword: "123",
-            teachersCount: 11,
+            teachersCount: 3,
             active: true,
             currentAcademicYear: "2025-2026"
+          }
+        ],
+        muallims: [
+          {
+            id: "mua-m1-1",
+            madrasaId: "madrasa_1",
+            fullName: "MUHAMMED AMEEN FAIZY AHDAVI",
+            role: "Sadar Muallim",
+            phone: "+91 98470 11223",
+            qualification: "Faizy, M.A. Islamic Studies",
+            assignedClassId: "",
+            status: "Active"
+          },
+          {
+            id: "mua-m1-2",
+            madrasaId: "madrasa_1",
+            fullName: "Ustad Usman Faizy",
+            role: "Class Muallim",
+            phone: "+91 98470 22334",
+            qualification: "Faizy, Diploma in Tajweed",
+            assignedClassId: "cls-m1-5a",
+            status: "Active"
+          },
+          {
+            id: "mua-m1-3",
+            madrasaId: "madrasa_1",
+            fullName: "Ustad Hassan Darimi",
+            role: "Senior Muallim",
+            phone: "+91 98470 33445",
+            qualification: "Darimi, Hafiz-ul-Quran",
+            assignedClassId: "cls-m1-7a",
+            status: "Active"
+          },
+          {
+            id: "mua-m2-1",
+            madrasaId: "madrasa_2",
+            fullName: "ABSHAR WAFY NUJOOMI",
+            role: "Sadar Muallim",
+            phone: "+91 98470 44556",
+            qualification: "Wafy, Nujoomi",
+            assignedClassId: "",
+            status: "Active"
+          },
+          {
+            id: "mua-m2-2",
+            madrasaId: "madrasa_2",
+            fullName: "Ustad Salim Wafy",
+            role: "Class Muallim",
+            phone: "+91 98470 55667",
+            qualification: "Wafy",
+            assignedClassId: "cls-m2-5a",
+            status: "Active"
+          },
+          {
+            id: "mua-m2-3",
+            madrasaId: "madrasa_2",
+            fullName: "Ustad Jabir Hudawi",
+            role: "Senior Muallim",
+            phone: "+91 98470 66778",
+            qualification: "Hudawi, M.A. Arabic",
+            assignedClassId: "cls-m2-8a",
+            status: "Active"
           }
         ],
         classes: [
@@ -534,10 +602,18 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
           return seeded;
         }
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.muallims)) parsed.muallims = [];
+        return parsed;
       } catch (e) {
         return createSeedData();
       }
+    }
+
+    function syncMadrasaTeachersCount(madrasaId) {
+      const m = state.db.madrasas.find(x => x.id === madrasaId);
+      if (!m) return;
+      m.teachersCount = (state.db.muallims || []).filter(x => x.madrasaId === madrasaId && x.status === "Active").length;
     }
 
     let state = {
@@ -620,6 +696,7 @@
               if (snap.exists() && snap.data()?.payload) {
                 try {
                   const remoteDb = JSON.parse(snap.data().payload);
+                  if (!Array.isArray(remoteDb.muallims)) remoteDb.muallims = [];
                   state.db = remoteDb;
                   saveLocalDB();
                   cloudConnected = true;
@@ -1654,6 +1731,107 @@
       `;
     }
 
+    function renderMuallimsView() {
+      const madrasa = getScopedMadrasa();
+      const mId = madrasa.id;
+      const searchQ = (state.muallimSearch || "").trim().toLowerCase();
+      const statusFilter = state.muallimStatusFilter || "ALL";
+      const allMuallims = (state.db.muallims || []).filter(m => m.madrasaId === mId);
+      const activeCount = allMuallims.filter(m => m.status === "Active").length;
+      const madrasaClasses = state.db.classes.filter(c => c.madrasaId === mId);
+
+      const filteredMuallims = allMuallims.filter(m => {
+        const cls = madrasaClasses.find(c => c.id === m.assignedClassId);
+        const clsLabel = cls ? `${cls.name} ${cls.division}`.toLowerCase() : "";
+        const matchesStatus = statusFilter === "ALL" || m.status === statusFilter;
+        const matchesQuery = !searchQ ||
+          (m.fullName || "").toLowerCase().includes(searchQ) ||
+          (m.role || "").toLowerCase().includes(searchQ) ||
+          (m.phone || "").toLowerCase().includes(searchQ) ||
+          (m.qualification || "").toLowerCase().includes(searchQ) ||
+          clsLabel.includes(searchQ);
+        return matchesStatus && matchesQuery;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">${t("muallims")}</h1>
+              <p class="text-sm text-slate-500">Manage Muallims, roles, qualifications, and class assignments. Active count (${activeCount}) syncs automatically with ${madrasa.name}.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="window.__exportMuallimsCsv('${mId}')" class="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm inline-flex items-center cursor-pointer">${t("exportCsv")}</button>
+              <button onclick="window.__openMuallimModal('${mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addMuallim")}</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+            <select onchange="window.__setMuallimStatusFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+              <option value="ALL" ${statusFilter === "ALL" ? "selected" : ""}>All Status (${allMuallims.length})</option>
+              <option value="Active" ${statusFilter === "Active" ? "selected" : ""}>Active (${activeCount})</option>
+              <option value="Inactive" ${statusFilter === "Inactive" ? "selected" : ""}>Inactive (${allMuallims.length - activeCount})</option>
+            </select>
+            <input type="text" value="${state.muallimSearch || ""}" oninput="window.__setMuallimSearch(this.value)" placeholder="Search by name, role, phone, qualification, class..." class="w-full sm:flex-1 sm:min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+
+          <div class="glass-card rounded-2xl border border-slate-200 overflow-hidden">
+            <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
+            <div class="overflow-x-auto table-scroll-wrap">
+              <table class="w-full min-w-[700px] text-left text-xs sm:text-sm">
+                <thead class="bg-slate-900 text-white">
+                  <tr>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Muallim Name</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Role</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Qualification</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Phone</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Assigned Class</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Status</th>
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${filteredMuallims.length ? filteredMuallims.map(mu => {
+                    const cls = madrasaClasses.find(c => c.id === mu.assignedClassId);
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 min-w-[160px]">
+                          <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center text-xs shrink-0">${(mu.fullName || "MU").slice(0, 2).toUpperCase()}</div>
+                            <div class="font-bold text-slate-900">${mu.fullName}</div>
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">
+                          <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">${mu.role || "Muallim"}</span>
+                        </td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-slate-700">${mu.qualification || "-"}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-mono text-xs text-slate-700 whitespace-nowrap">${mu.phone || "-"}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">
+                          ${cls
+                            ? `<span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 text-xs font-bold">${cls.name} - ${cls.division}</span>`
+                            : `<span class="text-xs text-slate-400">Unassigned</span>`
+                          }
+                        </td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${mu.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${mu.status}</span>
+                        </td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right space-x-1.5 whitespace-nowrap">
+                          <button onclick="window.__openMuallimModal('${mId}', '${mu.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-semibold inline-flex items-center shrink-0 cursor-pointer">Edit</button>
+                          <button onclick="window.__deleteMuallim('${mu.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold inline-flex items-center shrink-0 cursor-pointer">Delete</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("") : `
+                    <tr><td colspan="7" class="py-8 text-center text-slate-500">No Muallim records found.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderClassesView() {
       const madrasa = getScopedMadrasa();
       const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
@@ -2043,6 +2221,14 @@
               </div>
               <button onclick="window.__exportResultsCsv('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
             </div>
+
+            <div class="glass-card rounded-2xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+              <div>
+                <h3 class="font-bold text-slate-900">Muallims Directory Report</h3>
+                <p class="text-xs text-slate-500 mt-1">${(state.db.muallims || []).filter(m => m.madrasaId === madrasa.id).length} Muallim records with roles & class assignments.</p>
+              </div>
+              <button onclick="window.__exportMuallimsCsv('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">${t("exportCsv")}</button>
+            </div>
           </div>
         </div>
       `;
@@ -2064,6 +2250,7 @@
         : [
             { id: "dashboard", label: t("dashboard"), icon: "📊" },
             { id: "students", label: t("students"), icon: "🎓" },
+            { id: "muallims", label: t("muallims"), icon: "👨‍🏫" },
             { id: "classes", label: t("classes"), icon: "🏫" },
             { id: "attendance", label: t("attendance"), icon: "📋" },
             { id: "examinations", label: t("examinations"), icon: "📝" },
@@ -2081,6 +2268,7 @@
         else bodyHtml = renderMasterDashboard();
       } else {
         if (state.route === "students") bodyHtml = renderStudentsView(false);
+        else if (state.route === "muallims") bodyHtml = renderMuallimsView();
         else if (state.route === "classes") bodyHtml = renderClassesView();
         else if (state.route === "attendance") bodyHtml = renderAttendanceView();
         else if (state.route === "examinations") bodyHtml = renderExaminationsView();
@@ -2521,8 +2709,134 @@
       render();
     };
 
+    window.__openMuallimModal = (madrasaId, muallimId = null) => {
+      if (!Array.isArray(state.db.muallims)) state.db.muallims = [];
+      const mu = muallimId ? state.db.muallims.find(x => x.id === muallimId) : null;
+      const targetMadrasaId = mu?.madrasaId || madrasaId || getScopedMadrasa().id;
+      const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
+      const roles = ["Sadar Muallim", "Senior Muallim", "Class Muallim", "Assistant Muallim", "Hifz Muallim", "Guest Muallim"];
+
+      openModal(`
+        <div class="p-4 sm:p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <h3 class="text-lg font-extrabold text-slate-900">${mu ? t("editMuallim") : t("addMuallim")}</h3>
+            <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
+          </div>
+          <form id="muallim-form" class="mt-4 space-y-3 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Full Name *</label>
+                <input name="fullName" required value="${mu?.fullName || ""}" placeholder="Ustad..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Role *</label>
+                <select name="role" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  ${roles.map(r => `<option value="${r}" ${(mu?.role || "Class Muallim") === r ? "selected" : ""}>${r}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Phone Number</label>
+                <input name="phone" value="${mu?.phone || ""}" placeholder="+91 98470..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Qualification</label>
+                <input name="qualification" value="${mu?.qualification || ""}" placeholder="Faizy, Wafy, Darimi..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Assigned Class</label>
+                <select name="assignedClassId" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="">-- Unassigned --</option>
+                  ${madrasaClasses.map(c => `<option value="${c.id}" ${mu?.assignedClassId === c.id ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+                <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="Active" ${mu?.status === "Active" || !mu ? "selected" : ""}>Active</option>
+                  <option value="Inactive" ${mu?.status === "Inactive" ? "selected" : ""}>Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-4">
+              <button type="button" onclick="closeModal()" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">${t("cancel")}</button>
+              <button type="submit" class="min-h-[40px] px-5 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold cursor-pointer">${t("save")}</button>
+            </div>
+          </form>
+        </div>
+      `);
+
+      document.getElementById("muallim-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {
+          fullName: String(fd.get("fullName") || "").trim(),
+          role: String(fd.get("role") || "Class Muallim").trim(),
+          phone: String(fd.get("phone") || "").trim(),
+          qualification: String(fd.get("qualification") || "").trim(),
+          assignedClassId: String(fd.get("assignedClassId") || "").trim(),
+          status: String(fd.get("status") || "Active").trim()
+        };
+
+        if (mu) {
+          Object.assign(mu, obj);
+          showToast("Muallim record updated!");
+        } else {
+          state.db.muallims.push({
+            id: "mua-" + Date.now(),
+            madrasaId: targetMadrasaId,
+            ...obj
+          });
+          showToast("New Muallim added!");
+        }
+
+        if (obj.assignedClassId) {
+          const assignedCls = state.db.classes.find(c => c.id === obj.assignedClassId && c.madrasaId === targetMadrasaId);
+          if (assignedCls) assignedCls.muallimName = obj.fullName;
+        }
+
+        syncMadrasaTeachersCount(targetMadrasaId);
+        commitDB(true);
+        closeModal();
+        render();
+      });
+    };
+
+    window.__deleteMuallim = (muallimId) => {
+      if (!confirm("Are you sure you want to delete this Muallim record?")) return;
+      const target = (state.db.muallims || []).find(m => m.id === muallimId);
+      const madrasaId = target?.madrasaId;
+      state.db.muallims = (state.db.muallims || []).filter(m => m.id !== muallimId);
+      if (madrasaId) syncMadrasaTeachersCount(madrasaId);
+      commitDB(true);
+      showToast("Muallim deleted.");
+      render();
+    };
+
+    window.__exportMuallimsCsv = (madrasaId) => {
+      const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
+      const rows = (state.db.muallims || []).filter(m => m.madrasaId === madrasaId).map(m => {
+        const cls = classes.find(c => c.id === m.assignedClassId);
+        return {
+          FullName: m.fullName,
+          Role: m.role,
+          Qualification: m.qualification || "",
+          Phone: m.phone || "",
+          AssignedClass: cls ? `${cls.name} - ${cls.division}` : "Unassigned",
+          Status: m.status
+        };
+      });
+      exportToCSV(`muallims_${madrasaId}`, rows);
+    };
+
     window.__openClassModal = (madrasaId, classId = null) => {
       const cls = classId ? state.db.classes.find(c => c.id === classId) : null;
+      const madrasaMuallims = (state.db.muallims || []).filter(m => m.madrasaId === madrasaId && m.status === "Active");
+      const currentMuallimName = cls?.muallimName || "";
+      const hasCurrentInList = madrasaMuallims.some(m => m.fullName === currentMuallimName);
       const defaultSubjectsText = (cls?.subjects || [
         { name: "Fiqh", maxMarks: 100, passMarks: 35 },
         { name: "Quran & Tajweed", maxMarks: 100, passMarks: 40 },
@@ -2553,7 +2867,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Class Muallim</label>
-                <input name="muallimName" value="${cls?.muallimName || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+                <select name="muallimName" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="">-- Select Muallim --</option>
+                  ${madrasaMuallims.map(m => `<option value="${m.fullName}" ${currentMuallimName === m.fullName ? "selected" : ""}>${m.fullName} (${m.role})</option>`).join("")}
+                  ${currentMuallimName && !hasCurrentInList ? `<option value="${currentMuallimName}" selected>${currentMuallimName}</option>` : ""}
+                </select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Academic Year</label>
@@ -2853,6 +3171,8 @@
     };
     window.__setStudentFilterMadrasa = (val) => { state.filterMadrasaId = val; render(); };
     window.__setStudentSearch = (val) => { state.studentSearch = val; render(); };
+    window.__setMuallimSearch = (val) => { state.muallimSearch = val; render(); };
+    window.__setMuallimStatusFilter = (val) => { state.muallimStatusFilter = val; render(); };
     window.__setAttendanceClass = (val) => { state.attendanceClassId = val; render(); };
     window.__setSelectedExam = (val) => { state.selectedExamId = val; state.previewStudentId = ""; render(); };
     window.__goToMarksForExam = (examId) => { state.selectedExamId = examId; state.route = "marks_entry"; render(); };

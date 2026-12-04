@@ -38,7 +38,7 @@
       }
       .print-only-container {
         box-shadow: none !important;
-        border: none !important;
+        border: 1px solid #cbd5e1 !important;
         margin: 0 !important;
         padding: 0 !important;
         width: 100% !important;
@@ -846,6 +846,19 @@
              null;
     }
 
+    function getClassMuallimDisplay(student, stuClass) {
+      if (stuClass?.muallimName && String(stuClass.muallimName).trim()) {
+        return String(stuClass.muallimName).trim();
+      }
+      if (stuClass?.id) {
+        const assigned = (state.db.muallims || [])
+          .filter(m => m.madrasaId === student.madrasaId && m.status === "Active" && getMuallimAssignedClassIds(m).includes(stuClass.id))
+          .map(m => m.fullName);
+        if (assigned.length) return assigned.join(", ");
+      }
+      return "-";
+    }
+
     function getGradeFromPercentage(pct) {
       if (pct >= 90) return "A+";
       if (pct >= 80) return "A";
@@ -1271,32 +1284,32 @@
       const { exam, calc, rank } = activeEntry;
       const isPass = calc.status === "PASS";
       const stuClass = getClassForStudent(student);
+      const classMuallimName = getClassMuallimDisplay(student, stuClass);
       const classTotalHajar = Number(stuClass?.totalHajar) || 0;
       const stuHajar = Number(student.studentHajar) || 0;
 
       return `
         <div class="print-only-container bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden mt-6">
-          <div class="bg-slate-50 border-b border-slate-200 p-4 sm:p-7 print:p-7">
+          <div class="bg-slate-50 border-b border-slate-200 p-5 sm:p-7 print:p-6">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-emerald-800 text-white flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-emerald-900 text-white flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
                   ${madrasa.logoText || "MDR"}
                 </div>
                 <div>
-                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">${madrasa.name}</h2>
-                  ${madrasa.nameMl ? `<p class="text-slate-600 text-sm font-malayalam">${madrasa.nameMl}</p>` : ""}
-                  <p class="text-xs text-slate-500 mt-0.5">${madrasa.place} • Sadar Muallim: ${madrasa.sadarMuallim}</p>
+                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-wide">${madrasa.name}</h2>
+                  <p class="text-xs text-slate-600 mt-0.5">${madrasa.place}${madrasa.code ? ` • Code: ${madrasa.code}` : ""}</p>
                 </div>
               </div>
-              <div class="w-full sm:w-auto text-center sm:text-right bg-white px-4 py-2.5 rounded-lg border border-slate-200">
-                <div class="text-[11px] uppercase tracking-wider text-emerald-800 font-semibold">Official Marksheet</div>
+              <div class="w-full sm:w-auto text-center bg-white px-4 py-2.5 rounded-lg border border-slate-200 shrink-0">
+                <div class="text-[11px] uppercase tracking-wider text-emerald-800 font-semibold">Statement of Marks</div>
                 <div class="text-sm font-bold text-slate-900 mt-0.5">${exam.academicYear}</div>
                 <div class="text-xs text-slate-500">${exam.name}</div>
               </div>
             </div>
           </div>
 
-          <div class="p-4 sm:p-7 print:p-7">
+          <div class="p-4 sm:p-7 print:p-6">
             ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
               <div class="no-print mb-5 p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-700">Multiple published examinations found for this student:</span>
@@ -1308,52 +1321,56 @@
               </div>
             ` : ""}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 print:grid-cols-5 gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200/80 mb-5 sm:mb-6 text-sm">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/90 mb-6 text-sm text-center">
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
                 <div class="text-xs text-slate-500">Student Name</div>
                 <div class="font-bold text-slate-900 mt-0.5">${student.fullName}</div>
               </div>
-              <div>
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
                 <div class="text-xs text-slate-500">Admission Number</div>
-                <div class="font-bold text-emerald-800 mt-0.5">${student.admissionNo}</div>
+                <div class="font-bold text-emerald-800 mt-0.5 font-mono">${student.admissionNo}</div>
               </div>
-              <div>
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
                 <div class="text-xs text-slate-500">Class & Division</div>
                 <div class="font-bold text-slate-900 mt-0.5">${student.className} - ${student.division}</div>
               </div>
-              <div>
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
+                <div class="text-xs text-slate-500">Class Muallim</div>
+                <div class="font-bold text-slate-900 mt-0.5">${classMuallimName}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
                 <div class="text-xs text-slate-500">Hajar (Student / Total)</div>
                 <div class="font-bold text-indigo-800 mt-0.5">${stuHajar} / ${classTotalHajar}</div>
               </div>
-              <div>
+              <div class="p-2 rounded-lg bg-white border border-slate-100">
                 <div class="text-xs text-slate-500">Examination / Year</div>
                 <div class="font-bold text-slate-900 mt-0.5">${exam.name} (${exam.academicYear})</div>
               </div>
             </div>
 
             <div class="rounded-xl border border-slate-200 mb-6 overflow-hidden">
-              <div class="sm:hidden no-print px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
+              <div class="sm:hidden no-print px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 text-center">← Swipe table horizontally →</div>
               <div class="overflow-x-auto table-scroll-wrap">
-                <table class="w-full min-w-[520px] print:min-w-0 text-left border-collapse text-xs sm:text-sm print:text-sm">
+                <table class="w-full min-w-[540px] print:min-w-0 text-center border-collapse text-xs sm:text-sm print:text-sm">
                   <thead>
-                    <tr class="bg-emerald-900 text-white">
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold whitespace-nowrap">#</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold whitespace-nowrap">Subject</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold text-right whitespace-nowrap">Max Marks</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold text-right whitespace-nowrap">Pass Marks</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold text-right whitespace-nowrap">Marks Obtained</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold text-center whitespace-nowrap">Remarks</th>
+                    <tr class="bg-slate-900 text-white">
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">#</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-2.5 print:px-4 font-semibold text-center whitespace-nowrap">Subject</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Max Marks</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Pass Marks</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Marks Obtained</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Remarks</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
                     ${calc.subjectBreakdown.map((s, idx) => `
                       <tr class="${idx % 2 === 1 ? "bg-slate-50/60" : "bg-white"}">
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 text-slate-500 whitespace-nowrap">${idx + 1}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 font-semibold text-slate-800">${s.name}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 text-right text-slate-600 whitespace-nowrap">${s.maxMarks}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 text-right text-slate-600 whitespace-nowrap">${s.passMarks}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 text-right font-bold whitespace-nowrap ${s.passedSubject ? "text-slate-900" : "text-rose-600"}">${s.obtained}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-3 print:px-4 text-center whitespace-nowrap">
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-600 text-center whitespace-nowrap">${idx + 1}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-2.5 print:px-4 font-semibold text-slate-900 text-center">${s.name}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-700 text-center whitespace-nowrap">${s.maxMarks}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-700 text-center whitespace-nowrap">${s.passMarks}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-bold text-center whitespace-nowrap ${s.passedSubject ? "text-slate-900" : "text-rose-600"}">${s.obtained}</td>
+                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-center whitespace-nowrap">
                           <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${s.passedSubject ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
                             ${s.passedSubject ? "Pass" : "Deficient"}
                           </span>
@@ -1365,9 +1382,9 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-5 print:grid-cols-5 gap-2.5 sm:gap-3 mb-6">
+            <div class="grid grid-cols-2 sm:grid-cols-5 print:grid-cols-5 gap-2.5 sm:gap-3 mb-7 text-center">
               <div class="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div class="text-xs text-emerald-700 font-medium">Total Obtained</div>
+                <div class="text-xs text-emerald-800 font-medium">Total Obtained</div>
                 <div class="text-lg sm:text-xl font-bold text-emerald-950 mt-0.5">${calc.totalObtained}</div>
               </div>
               <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -1379,21 +1396,27 @@
                 <div class="text-lg sm:text-xl font-bold text-amber-950 mt-0.5">${calc.percentage}%</div>
               </div>
               <div class="p-3 sm:p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                <div class="text-xs text-indigo-700 font-medium">Grade / Rank</div>
-                <div class="text-lg sm:text-xl font-bold text-indigo-950 mt-0.5">${calc.grade} <span class="text-xs font-semibold text-indigo-600">(R: ${rank})</span></div>
+                <div class="text-xs text-indigo-800 font-medium">Grade / Class Rank</div>
+                <div class="text-lg sm:text-xl font-bold text-indigo-950 mt-0.5">${calc.grade} <span class="text-xs font-semibold text-indigo-700">(R: ${rank})</span></div>
               </div>
-              <div class="col-span-2 sm:col-span-1 print:col-span-1 p-3 sm:p-3.5 rounded-xl ${isPass ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"} flex flex-col justify-center items-center">
+              <div class="col-span-2 sm:col-span-1 print:col-span-1 p-3 sm:p-3.5 rounded-xl ${isPass ? "bg-emerald-700 text-white" : "bg-rose-700 text-white"} flex flex-col justify-center items-center">
                 <div class="text-[11px] uppercase tracking-wider opacity-90">Status</div>
                 <div class="text-lg font-bold tracking-wide">${isPass ? t("pass") : t("fail")}</div>
               </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-slate-200">
-              <div class="text-xs text-slate-500">
-                <div>Sadar Muallim: <strong class="text-slate-700">${madrasa.sadarMuallim}</strong></div>
-                <div>Generated on ${new Date().toLocaleDateString()} • Verified Portal Record</div>
+            <div class="pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="text-xs text-slate-500 text-center sm:text-left">
+                <div>Issued on ${new Date().toLocaleDateString()} • Institutional Result Record</div>
               </div>
-              <button onclick="window.print()" class="no-print w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-md transition cursor-pointer">
+              <div class="text-center sm:text-right">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500">Sadar Muallim</div>
+                <div class="text-sm font-bold text-slate-900 mt-0.5">${madrasa.sadarMuallim || "-"}</div>
+              </div>
+            </div>
+
+            <div class="no-print mt-5 pt-4 border-t border-slate-100 flex justify-end">
+              <button onclick="window.print()" class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
                 <span>⬇</span>
                 <span>${t("downloadPdf")}</span>
               </button>
@@ -1793,7 +1816,6 @@
             </div>
           </div>
 
-          <!-- Class-wise Hajar & Subjects Overview -->
           <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
               <h3 class="font-semibold text-slate-900 text-sm sm:text-base">Class-wise Total Hajar & Subjects Summary</h3>
@@ -2357,19 +2379,19 @@
 
           ${exam ? `
             <div class="no-print glass-card rounded-xl border border-slate-200 overflow-hidden">
-              <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
+              <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 text-center">← Swipe table horizontally →</div>
               <div class="overflow-x-auto table-scroll-wrap">
-                <table class="w-full min-w-[680px] text-left text-xs sm:text-sm">
+                <table class="w-full min-w-[680px] text-center text-xs sm:text-sm">
                   <thead class="bg-slate-900 text-white">
                     <tr>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Rank</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Adm. No</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Student Name</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">Total</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">%</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">Grade</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">Status</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">Marksheet</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Rank</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Adm. No</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">Student Name</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Total</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">%</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Grade</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Status</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">Marksheet</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
@@ -2379,16 +2401,16 @@
                       const calc = calculateStudentResult(exam, mk);
                       return `
                         <tr class="hover:bg-slate-50 ${st.id === selectedPreviewStudentId ? "bg-emerald-50/60" : ""}">
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-amber-800 whitespace-nowrap">${ranks[st.id] || "-"}</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-mono text-xs font-bold whitespace-nowrap">${st.admissionNo}</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-slate-900 min-w-[140px]">${st.fullName}</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-bold whitespace-nowrap">${calc.totalObtained} / ${calc.maxMarks}</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-bold text-emerald-800 whitespace-nowrap">${calc.percentage}%</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center font-bold text-indigo-800 whitespace-nowrap">${calc.grade}</td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-amber-800 text-center whitespace-nowrap">${ranks[st.id] || "-"}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-mono text-xs font-bold text-center whitespace-nowrap">${st.admissionNo}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-slate-900 text-center min-w-[140px]">${st.fullName}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-center whitespace-nowrap">${calc.totalObtained} / ${calc.maxMarks}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-emerald-800 text-center whitespace-nowrap">${calc.percentage}%</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-indigo-800 text-center whitespace-nowrap">${calc.grade}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${calc.status === "PASS" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${calc.status}</span>
                           </td>
-                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">
                             <button onclick="window.__selectPreviewStudent('${st.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold inline-flex items-center justify-center shrink-0 cursor-pointer">View / Print PDF</button>
                           </td>
                         </tr>

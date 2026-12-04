@@ -1686,13 +1686,6 @@
               </table>
             </div>
           </div>
-
-          ${activeClass ? renderHajarToppersCard({
-            title: `Class Hajar Toppers (${activeClass.name} - ${activeClass.division})`,
-            subtitle: "Top attendance performers in the selected class",
-            toppers: getHajarToppers(listStudents, classes, 5, { madrasaId: madrasa.id, classId: activeClass.id }),
-            showMadrasa: false
-          }) : ""}
         </div>
       `;
     }
@@ -1924,13 +1917,6 @@
               </table>
             </div>
           </div>
-
-          ${activeClass ? renderHajarToppersCard({
-            title: `Class Hajar Toppers (${activeClass.name} - ${activeClass.division})`,
-            subtitle: "Top attendance performers in the selected class",
-            toppers: getHajarToppers(listStudents, classes, 5, { madrasaId: madrasa.id, classId: activeClass.id }),
-            showMadrasa: false
-          }) : ""}
         </div>
       `;
     }
@@ -2036,13 +2022,6 @@
               </table>
             </div>
           </div>
-
-          ${activeClass ? renderHajarToppersCard({
-            title: `Class Hajar Toppers (${activeClass.name} - ${activeClass.division})`,
-            subtitle: "Top attendance performers in the selected class",
-            toppers: getHajarToppers(listStudents, classes, 5, { madrasaId: madrasa.id, classId: activeClass.id }),
-            showMadrasa: false
-          }) : ""}
         </div>
       `;
     }
@@ -2329,6 +2308,7 @@
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
+      const ranks = exam ? calculateClassRanks(selectedExamId) : {};
       const examMarks = state.db.marks
         .filter(m => m.examId === selectedExamId)
         .slice()
@@ -2339,7 +2319,6 @@
           const nb = typeof rb === "number" ? rb : 999999;
           return na - nb;
         });
-      const ranks = exam ? calculateClassRanks(selectedExamId) : {};
 
       const selectedPreviewStudentId = state.previewStudentId || (examMarks[0]?.studentId || "");
       const previewStudent = state.db.students.find(s => s.id === selectedPreviewStudentId);
@@ -2495,22 +2474,29 @@
           ];
 
       let bodyHtml = "";
-      if (!inMadrasaWorkspace) {
-        if (state.route === "madrasas") bodyHtml = renderMasterMadrasasView();
-        else if (state.route === "all_students") bodyHtml = renderStudentsView(true);
-        else if (state.route === "academic_years") bodyHtml = renderAcademicYearsView();
-        else if (state.route === "system_design") bodyHtml = renderSystemDesignView();
-        else bodyHtml = renderMasterDashboard();
-      } else {
-        if (state.route === "students") bodyHtml = renderStudentsView(false);
-        else if (state.route === "muallims") bodyHtml = renderMuallimsView();
-        else if (state.route === "classes") bodyHtml = renderClassesView();
-        else if (state.route === "attendance") bodyHtml = renderAttendanceView();
-        else if (state.route === "examinations") bodyHtml = renderExaminationsView();
-        else if (state.route === "marks_entry") bodyHtml = renderMarksEntryView();
-        else if (state.route === "results") bodyHtml = renderResultsView();
-        else if (state.route === "reports") bodyHtml = renderReportsView();
-        else bodyHtml = renderMadrasaDashboard();
+      try {
+        if (!inMadrasaWorkspace) {
+          if (state.route === "madrasas") bodyHtml = renderMasterMadrasasView();
+          else if (state.route === "all_students") bodyHtml = renderStudentsView(true);
+          else if (state.route === "academic_years") bodyHtml = renderAcademicYearsView();
+          else if (state.route === "system_design") bodyHtml = renderSystemDesignView();
+          else bodyHtml = renderMasterDashboard();
+        } else if (!activeMadrasa) {
+          bodyHtml = `<div class="bg-white rounded-xl p-6 border border-slate-200 text-sm text-slate-600">No Madrasa found. Register a Madrasa first.</div>`;
+        } else {
+          if (state.route === "students") bodyHtml = renderStudentsView(false);
+          else if (state.route === "muallims") bodyHtml = renderMuallimsView();
+          else if (state.route === "classes") bodyHtml = renderClassesView();
+          else if (state.route === "attendance") bodyHtml = renderAttendanceView();
+          else if (state.route === "examinations") bodyHtml = renderExaminationsView();
+          else if (state.route === "marks_entry") bodyHtml = renderMarksEntryView();
+          else if (state.route === "results") bodyHtml = renderResultsView();
+          else if (state.route === "reports") bodyHtml = renderReportsView();
+          else bodyHtml = renderMadrasaDashboard();
+        }
+      } catch (routeErr) {
+        console.error("Route render error:", routeErr);
+        bodyHtml = `<div class="bg-white rounded-xl p-6 border border-rose-200 text-sm text-rose-700">Unable to render this section: ${routeErr?.message || "Unexpected error"}</div>`;
       }
 
       return `

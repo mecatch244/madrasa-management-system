@@ -624,7 +624,7 @@
             madrasaId: "madrasa_1",
             name: "Annual Public Examination 2025-26",
             academicYear: "2025-2026",
-            classId: "cls-m1-5a",
+            classId: "ALL",
             published: true,
             subjects: [
               { id: "sub-quran", key: "quran", name: "القرآن", maxMarks: 100, passMarks: 35 },
@@ -639,7 +639,7 @@
             madrasaId: "madrasa_2",
             name: "First Term Evaluation 2025-26",
             academicYear: "2025-2026",
-            classId: "cls-m2-8a",
+            classId: "ALL",
             published: true,
             subjects: [
               { id: "sub-201", key: "fiqh", name: "الفقه", maxMarks: 100, passMarks: 35 },
@@ -751,6 +751,8 @@
       mobileNavOpen: false,
       publicResult: null,
       publicError: "",
+      resultsClassFilter: "ALL",
+      marksClassFilter: "ALL",
       charts: {}
     };
 
@@ -944,14 +946,27 @@
       return "E (Fail)";
     }
 
-    function calculateStudentResult(exam, markRecord) {
-      const subjects = orderSubjectsInCurriculumOrder(exam?.subjects || []);
+    function calculateStudentResult(exam, markRecord, student = null) {
+      const stuClass = student ? getClassForStudent(student) : null;
+      const isAllClassesExam = !exam?.classId || exam.classId === "ALL";
+      const baseSubjects = (isAllClassesExam && stuClass?.subjects?.length)
+        ? stuClass.subjects
+        : (exam?.subjects || []);
+      const subjects = orderSubjectsInCurriculumOrder(baseSubjects);
       let totalObtained = 0;
       let maxMarks = 0;
       let allPassed = subjects.length > 0;
 
       const subjectBreakdown = subjects.map(sub => {
-        const rawVal = markRecord?.scores?.[sub.id];
+        let rawVal = markRecord?.scores?.[sub.id];
+        if (rawVal === undefined || rawVal === "" || rawVal === null) {
+          const subAr = formatArabicSubjectName(sub);
+          const matchedEntry = Object.entries(markRecord?.scores || {}).find(([k]) => {
+            const candidate = (exam?.subjects || []).find(es => es.id === k) || (stuClass?.subjects || []).find(cs => cs.id === k);
+            return candidate && formatArabicSubjectName(candidate) === subAr;
+          });
+          if (matchedEntry) rawVal = matchedEntry[1];
+        }
         const obtained = rawVal === undefined || rawVal === "" || rawVal === null ? 0 : Number(rawVal);
         const subMax = Number(sub.maxMarks) || 100;
         const subPass = Number(sub.passMarks) || 35;
@@ -992,7 +1007,7 @@
         const st = state.db.students.find(s => s.id === m.studentId);
         const cls = st ? getClassForStudent(st) : null;
         const classKey = cls?.id || st?.classId || (st ? `${st.madrasaId || ""}__${st.className || ""}__${st.division || ""}` : (exam.classId || "default"));
-        const res = calculateStudentResult(exam, m);
+        const res = calculateStudentResult(exam, m, st);
         if (!byClass[classKey]) byClass[classKey] = [];
         byClass[classKey].push({
           studentId: m.studentId,
@@ -1484,7 +1499,7 @@
         .map(mk => {
           const exam = state.db.examinations.find(e => e.id === mk.examId && e.madrasaId === madrasaId);
           if (!exam || !exam.published) return null;
-          const calc = calculateStudentResult(exam, mk);
+          const calc = calculateStudentResult(exam, mk, student);
           const ranks = calculateClassRanks(exam.id);
           return {
             exam,
@@ -2324,20 +2339,22 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${t("examinations")}</h1>
-              <p class="text-sm text-slate-500">Create examinations per class using that class's configured subjects, and publish/unpublish results.</p>
+              <p class="text-sm text-slate-500">Create examinations for <strong>All Classes</strong> or a specific class, and publish/unpublish results.</p>
             </div>
             <button onclick="window.__openExamModal('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Create Examination</button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${exams.length ? exams.map(ex => {
-              const cls = state.db.classes.find(c => c.id === ex.classId);
+              const isAllClasses = !ex.classId || ex.classId === "ALL";
+              const cls = !isAllClasses ? state.db.classes.find(c => c.id === ex.classId) : null;
+              const classBadge = isAllClasses ? "All Classes" : (cls ? `${cls.name} - ${cls.division}` : "All Classes");
               const orderedSubs = orderSubjectsInCurriculumOrder(ex.subjects || []);
               return `
                 <div class="glass-card rounded-xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between gap-4">
                   <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${ex.academicYear} • ${cls ? `${cls.name} - ${cls.division}` : "All"}</span>
+                      <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${ex.academicYear} • ${classBadge}</span>
                       <button onclick="window.__toggleExamPublish('${ex.id}')" class="min-h-[36px] px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${ex.published ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-amber-100 text-amber-900 hover:bg-amber-200"}">
                         ${ex.published ? "✓ " + t("published") : "Draft (" + t("draft") + ")"}
                       </button>
@@ -2354,7 +2371,10 @@
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-                    <button onclick="window.__openExamModal('${madrasa.id}', '${ex.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50 inline-flex items-center cursor-pointer">Edit Exam</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button onclick="window.__openExamModal('${madrasa.id}', '${ex.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50 inline-flex items-center cursor-pointer">Edit Exam</button>
+                      <button onclick="window.__deleteExam('${ex.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 inline-flex items-center cursor-pointer">Delete</button>
+                    </div>
                     <button onclick="window.__goToMarksForExam('${ex.id}')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold inline-flex items-center cursor-pointer">Enter Marks →</button>
                   </div>
                 </div>
@@ -2367,14 +2387,27 @@
 
     function renderMarksEntryView() {
       const madrasa = getScopedMadrasa();
+      const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
-      const orderedSubjects = exam ? orderSubjectsInCurriculumOrder(exam.subjects || []) : [];
+      const isAllClassesExam = !exam?.classId || exam.classId === "ALL";
+      const activeClassFilter = isAllClassesExam ? (state.marksClassFilter || "ALL") : (exam?.classId || "ALL");
 
       const eligibleStudents = exam
-        ? state.db.students.filter(s => s.madrasaId === madrasa.id && (!exam.classId || s.classId === exam.classId))
+        ? state.db.students.filter(s => {
+            if (s.madrasaId !== madrasa.id) return false;
+            if (!isAllClassesExam && exam.classId && s.classId !== exam.classId) return false;
+            if (isAllClassesExam && activeClassFilter !== "ALL" && s.classId !== activeClassFilter) return false;
+            return true;
+          })
         : [];
+
+      const activeClassObj = activeClassFilter !== "ALL" ? classes.find(c => c.id === activeClassFilter) : null;
+      const headerSubjectsSource = activeClassObj?.subjects?.length
+        ? activeClassObj.subjects
+        : (exam?.subjects?.length ? exam.subjects : (classes[0]?.subjects || []));
+      const orderedSubjects = orderSubjectsInCurriculumOrder(headerSubjectsSource);
 
       const ranks = exam ? calculateClassRanks(exam.id) : {};
 
@@ -2383,11 +2416,19 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${t("marksEntry")}</h1>
-              <p class="text-sm text-slate-500">Enter subject-wise marks with automatic total, percentage, grade, and rank calculation.</p>
+              <p class="text-sm text-slate-500">Enter subject-wise marks per class with automatic total, percentage, grade, and rank calculation.</p>
             </div>
-            <select onchange="window.__setSelectedExam(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
-              ${exams.map(e => `<option value="${e.id}" ${e.id === selectedExamId ? "selected" : ""}>${e.name} (${e.academicYear})</option>`).join("")}
-            </select>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <select onchange="window.__setSelectedExam(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
+                ${exams.map(e => `<option value="${e.id}" ${e.id === selectedExamId ? "selected" : ""}>${e.name} (${e.academicYear})</option>`).join("")}
+              </select>
+              ${exam && isAllClassesExam ? `
+                <select onchange="window.__setMarksClassFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
+                  <option value="ALL" ${activeClassFilter === "ALL" ? "selected" : ""}>All Classes</option>
+                  ${classes.map(c => `<option value="${c.id}" ${activeClassFilter === c.id ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
+                </select>
+              ` : ""}
+            </div>
           </div>
 
           ${!exam ? `<div class="glass-card p-6 rounded-xl text-sm text-slate-500">Create an examination first to enter marks.</div>` : `
@@ -2409,19 +2450,25 @@
                   </thead>
                   <tbody class="divide-y divide-slate-200">
                     ${eligibleStudents.length ? eligibleStudents.map(st => {
+                      const stuClass = getClassForStudent(st);
+                      const rowSubjects = orderSubjectsInCurriculumOrder(
+                        (isAllClassesExam && stuClass?.subjects?.length) ? stuClass.subjects : orderedSubjects
+                      );
                       const mk = state.db.marks.find(m => m.examId === exam.id && m.studentId === st.id);
-                      const calc = calculateStudentResult(exam, mk);
+                      const calc = calculateStudentResult(exam, mk, st);
                       return `
                         <tr class="hover:bg-slate-50">
                           <td class="py-2.5 px-2.5 sm:px-3 font-bold text-slate-900 whitespace-nowrap">
                             <div>${st.fullName}</div>
-                            <div class="text-[11px] font-mono text-slate-500">${st.admissionNo}</div>
+                            <div class="text-[11px] font-mono text-slate-500">${st.admissionNo} • ${st.className}-${st.division}</div>
                           </td>
                           ${orderedSubjects.map(sub => {
-                            const val = mk?.scores?.[sub.id] ?? "";
+                            const subAr = formatArabicSubjectName(sub);
+                            const matchedSub = rowSubjects.find(rs => rs.id === sub.id || formatArabicSubjectName(rs) === subAr) || sub;
+                            const val = mk?.scores?.[matchedSub.id] ?? mk?.scores?.[sub.id] ?? "";
                             return `
                               <td class="py-2.5 px-2 text-center whitespace-nowrap">
-                                <input id="mk-${st.id}-${sub.id}" type="number" min="0" max="${sub.maxMarks}" value="${val}" class="w-16 text-center rounded-lg border border-slate-300 px-1.5 py-1.5 text-base sm:text-xs min-h-[40px] font-bold focus:ring-2 focus:ring-emerald-600 outline-none" />
+                                <input id="mk-${st.id}-${matchedSub.id}" type="number" min="0" max="${matchedSub.maxMarks}" value="${val}" class="w-16 text-center rounded-lg border border-slate-300 px-1.5 py-1.5 text-base sm:text-xs min-h-[40px] font-bold focus:ring-2 focus:ring-emerald-600 outline-none" />
                               </td>
                             `;
                           }).join("")}
@@ -2438,7 +2485,7 @@
                         </tr>
                       `;
                     }).join("") : `
-                      <tr><td colspan="${orderedSubjects.length + 7}" class="py-8 text-center text-slate-500">No students found in this examination's class.</td></tr>
+                      <tr><td colspan="${orderedSubjects.length + 7}" class="py-8 text-center text-slate-500">No students found in this selection.</td></tr>
                     `}
                   </tbody>
                 </table>
@@ -2451,12 +2498,22 @@
 
     function renderResultsView() {
       const madrasa = getScopedMadrasa();
+      const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
+      const selectedClassId = state.resultsClassFilter || "ALL";
       const ranks = exam ? calculateClassRanks(selectedExamId) : {};
+
       const examMarks = state.db.marks
-        .filter(m => m.examId === selectedExamId)
+        .filter(m => {
+          if (m.examId !== selectedExamId) return false;
+          if (selectedClassId === "ALL") return true;
+          const st = state.db.students.find(s => s.id === m.studentId);
+          if (!st) return false;
+          const cls = getClassForStudent(st);
+          return (cls?.id || st.classId) === selectedClassId;
+        })
         .slice()
         .sort((a, b) => {
           const ra = ranks[a.studentId];
@@ -2466,7 +2523,9 @@
           return na - nb;
         });
 
-      const selectedPreviewStudentId = state.previewStudentId || (examMarks[0]?.studentId || "");
+      const selectedPreviewStudentId = examMarks.some(m => m.studentId === state.previewStudentId)
+        ? state.previewStudentId
+        : (examMarks[0]?.studentId || "");
       const previewStudent = state.db.students.find(s => s.id === selectedPreviewStudentId);
       const previewMark = examMarks.find(m => m.studentId === selectedPreviewStudentId);
 
@@ -2477,7 +2536,7 @@
         activeEntry: {
           exam,
           markRecord: previewMark,
-          calc: calculateStudentResult(exam, previewMark),
+          calc: calculateStudentResult(exam, previewMark, previewStudent),
           rank: ranks[previewStudent.id] || "-"
         }
       } : null;
@@ -2487,11 +2546,15 @@
           <div class="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${t("results")}</h1>
-              <p class="text-sm text-slate-500">View class-wise result sheets and inspect individual report cards.</p>
+              <p class="text-sm text-slate-500">Filter students class-wise to view separate class results, positions, and report cards.</p>
             </div>
             <div class="flex flex-wrap gap-2 w-full sm:w-auto">
               <select onchange="window.__setSelectedExam(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
                 ${exams.map(e => `<option value="${e.id}" ${e.id === selectedExamId ? "selected" : ""}>${e.name}</option>`).join("")}
+              </select>
+              <select onchange="window.__setResultsClassFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] font-bold">
+                <option value="ALL" ${selectedClassId === "ALL" ? "selected" : ""}>All Classes</option>
+                ${classes.map(c => `<option value="${c.id}" ${selectedClassId === c.id ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
               </select>
               ${exam ? `
                 <button onclick="window.__toggleExamPublish('${exam.id}')" class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center cursor-pointer ${exam.published ? "bg-emerald-100 text-emerald-900 border border-emerald-300" : "bg-amber-100 text-amber-950 border border-amber-300"}">
@@ -2505,12 +2568,13 @@
             <div class="no-print glass-card rounded-xl border border-slate-200 overflow-hidden">
               <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 text-center">← Swipe table horizontally →</div>
               <div class="overflow-x-auto table-scroll-wrap">
-                <table class="w-full min-w-[680px] text-center text-xs sm:text-sm">
+                <table class="w-full min-w-[720px] text-center text-xs sm:text-sm">
                   <thead class="bg-slate-900 text-white">
                     <tr>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Rank</th>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Adm. No</th>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-center whitespace-nowrap">Student Name</th>
+                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Class</th>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Total</th>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">%</th>
                       <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-center whitespace-nowrap">Grade</th>
@@ -2522,12 +2586,13 @@
                     ${examMarks.length ? examMarks.map(mk => {
                       const st = state.db.students.find(s => s.id === mk.studentId);
                       if (!st) return "";
-                      const calc = calculateStudentResult(exam, mk);
+                      const calc = calculateStudentResult(exam, mk, st);
                       return `
                         <tr class="hover:bg-slate-50 ${st.id === selectedPreviewStudentId ? "bg-emerald-50/60" : ""}">
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-amber-800 text-center whitespace-nowrap">${ranks[st.id] || "-"}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-mono text-xs font-bold text-center whitespace-nowrap">${st.admissionNo}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-bold text-slate-900 text-center min-w-[140px]">${st.fullName}</td>
+                          <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 text-xs font-semibold text-slate-700 text-center whitespace-nowrap">${st.className} - ${st.division}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-center whitespace-nowrap">${calc.totalObtained} / ${calc.maxMarks}</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-emerald-800 text-center whitespace-nowrap">${calc.percentage}%</td>
                           <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 font-bold text-indigo-800 text-center whitespace-nowrap">${calc.grade}</td>
@@ -2540,7 +2605,7 @@
                         </tr>
                       `;
                     }).join("") : `
-                      <tr><td colspan="8" class="py-8 text-center text-slate-500">No marks entered for this examination yet.</td></tr>
+                      <tr><td colspan="9" class="py-8 text-center text-slate-500">No marks entered for this class/examination yet.</td></tr>
                     `}
                   </tbody>
                 </table>
@@ -3507,19 +3572,37 @@
       render();
     };
 
-    function buildExamSubjectsChecklistHtml(classId, existingExamSubjects = null) {
-      const cls = state.db.classes.find(c => c.id === classId);
-      const classSubjects = orderSubjectsInCurriculumOrder(cls?.subjects || []);
-      const merged = [...classSubjects];
+    function buildExamSubjectsChecklistHtml(madrasaId, classId, existingExamSubjects = null) {
+      const isAllClasses = !classId || classId === "ALL";
+      const madrasaClasses = state.db.classes.filter(c => c.madrasaId === madrasaId);
+      const sourceSubjects = isAllClasses
+        ? madrasaClasses.flatMap(c => c.subjects || [])
+        : (madrasaClasses.find(c => c.id === classId)?.subjects || []);
+
+      const dedupedSource = [];
+      const seenLabels = new Set();
+      orderSubjectsInCurriculumOrder(sourceSubjects).forEach(sub => {
+        const label = formatArabicSubjectName(sub);
+        if (!seenLabels.has(label)) {
+          seenLabels.add(label);
+          dedupedSource.push(sub);
+        }
+      });
+
+      const merged = [...dedupedSource];
       if (Array.isArray(existingExamSubjects)) {
         existingExamSubjects.forEach(es => {
-          const existsInClass = merged.some(cs => cs.id === es.id || formatArabicSubjectName(cs) === formatArabicSubjectName(es));
-          if (!existsInClass) merged.push(es);
+          const label = formatArabicSubjectName(es);
+          if (!seenLabels.has(label)) {
+            seenLabels.add(label);
+            merged.push(es);
+          }
         });
       }
+
       const orderedMerged = orderSubjectsInCurriculumOrder(merged);
       if (!orderedMerged.length) {
-        return `<div class="p-3 text-xs text-slate-500">No subjects configured for this class yet. Add subjects in Classes first.</div>`;
+        return `<div class="p-3 text-xs text-slate-500">No subjects configured yet. Add subjects in Classes first.</div>`;
       }
       return orderedMerged.map((sub, idx) => {
         const subAr = formatArabicSubjectName(sub);
@@ -3562,16 +3645,16 @@
       row.classList.toggle("border-emerald-300", cb.checked);
     };
 
-    window.__onExamClassChange = (classId) => {
+    window.__onExamClassChange = (madrasaId, classId) => {
       const container = document.getElementById("exam-subjects-list");
       if (!container) return;
-      container.innerHTML = buildExamSubjectsChecklistHtml(classId, null);
+      container.innerHTML = buildExamSubjectsChecklistHtml(madrasaId, classId, null);
     };
 
     window.__openExamModal = (madrasaId, examId = null) => {
       const ex = examId ? state.db.examinations.find(e => e.id === examId) : null;
       const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
-      const initialClassId = ex?.classId || classes[0]?.id || "";
+      const initialClassId = ex ? (ex.classId || "ALL") : "ALL";
 
       openModal(`
         <div class="p-4 sm:p-6">
@@ -3586,8 +3669,9 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Class (Loads Class Subjects)</label>
-                <select name="classId" onchange="window.__onExamClassChange(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Target Classes</label>
+                <select name="classId" onchange="window.__onExamClassChange('${madrasaId}', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="ALL" ${initialClassId === "ALL" ? "selected" : ""}>All Classes (എല്ലാ ക്ലാസ്സുകളും)</option>
                   ${classes.map(c => `<option value="${c.id}" ${initialClassId === c.id ? "selected" : ""}>${c.name} - ${c.division}</option>`).join("")}
                 </select>
               </div>
@@ -3599,7 +3683,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Subjects Included in Exam (Select & Adjust Marks)</label>
               <div id="exam-subjects-list" class="space-y-1.5 max-h-60 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50">
-                ${buildExamSubjectsChecklistHtml(initialClassId, ex?.subjects || null)}
+                ${buildExamSubjectsChecklistHtml(madrasaId, initialClassId, ex?.subjects || null)}
               </div>
             </div>
             <div class="flex justify-end gap-2 pt-3">
@@ -3614,7 +3698,7 @@
         e.preventDefault();
         const formEl = e.target;
         const fd = new FormData(formEl);
-        const chosenClassId = fd.get("classId");
+        const chosenClassId = fd.get("classId") || "ALL";
         let subjects = [];
 
         formEl.querySelectorAll(".exam-sub-cb:checked").forEach((cb, idx) => {
@@ -3653,7 +3737,7 @@
             published: false,
             subjects
           });
-          showToast("Examination created!");
+          showToast("Examination created for classes!");
         }
         commitDB(true);
         closeModal();
@@ -3670,17 +3754,48 @@
       render();
     };
 
+    window.__deleteExam = (examId) => {
+      if (!confirm("Delete this examination and its entered marks?")) return;
+      state.db.examinations = state.db.examinations.filter(e => e.id !== examId);
+      state.db.marks = state.db.marks.filter(m => m.examId !== examId);
+      if (state.selectedExamId === examId) {
+        state.selectedExamId = "";
+        state.previewStudentId = "";
+      }
+      commitDB(true);
+      showToast("Examination deleted.");
+      render();
+    };
+
     window.__saveStudentMarks = (madrasaId, examId, studentId) => {
       const exam = state.db.examinations.find(e => e.id === examId);
+      const student = state.db.students.find(s => s.id === studentId);
       if (!exam) return;
+      const stuClass = student ? getClassForStudent(student) : null;
+      const isAllClassesExam = !exam.classId || exam.classId === "ALL";
+      const candidateSubjects = [
+        ...(exam.subjects || []),
+        ...(isAllClassesExam && stuClass?.subjects ? stuClass.subjects : [])
+      ];
+      const uniqueSubjects = [];
+      const seenIds = new Set();
+      candidateSubjects.forEach(s => {
+        if (!seenIds.has(s.id)) {
+          seenIds.add(s.id);
+          uniqueSubjects.push(s);
+        }
+      });
+
       const scores = {};
-      exam.subjects.forEach(sub => {
+      uniqueSubjects.forEach(sub => {
         const inputEl = document.getElementById(`mk-${studentId}-${sub.id}`);
-        scores[sub.id] = inputEl ? Number(inputEl.value || 0) : 0;
+        if (inputEl) {
+          scores[sub.id] = Number(inputEl.value || 0);
+        }
       });
       const existing = state.db.marks.find(m => m.examId === examId && m.studentId === studentId);
       if (existing) {
-        existing.scores = scores;
+        existing.scores = { ...(existing.scores || {}), ...scores };
       } else {
         state.db.marks.push({
           id: "mk-" + Date.now() + "-" + studentId,
@@ -3714,11 +3829,12 @@
       const rows = state.db.marks.filter(m => m.madrasaId === madrasaId).map(mk => {
         const st = state.db.students.find(s => s.id === mk.studentId);
         const ex = state.db.examinations.find(e => e.id === mk.examId);
-        const calc = ex ? calculateStudentResult(ex, mk) : { totalObtained: 0, maxMarks: 0, percentage: 0, grade: "-", status: "-" };
+        const calc = ex ? calculateStudentResult(ex, mk, st) : { totalObtained: 0, maxMarks: 0, percentage: 0, grade: "-", status: "-" };
         return {
           Exam: ex?.name || "",
           AdmissionNo: st?.admissionNo || "",
           StudentName: st?.fullName || "",
+          Class: st ? `${st.className} - ${st.division}` : "",
           TotalObtained: calc.totalObtained,
           MaxMarks: calc.maxMarks,
           Percentage: calc.percentage,
@@ -3793,7 +3909,7 @@
         activeEntry: {
           exam,
           markRecord,
-          calc: calculateStudentResult(exam, markRecord),
+          calc: calculateStudentResult(exam, markRecord, student),
           rank: ranks[student.id] || "-"
         }
       };
@@ -3818,7 +3934,9 @@
     window.__setMuallimStatusFilter = (val) => { state.muallimStatusFilter = val; render(); };
     window.__setAttendanceClass = (val) => { state.attendanceClassId = val; render(); };
     window.__setSelectedExam = (val) => { state.selectedExamId = val; state.previewStudentId = ""; render(); };
-    window.__goToMarksForExam = (examId) => { state.selectedExamId = examId; state.route = "marks_entry"; render(); };
+    window.__setResultsClassFilter = (val) => { state.resultsClassFilter = val; state.previewStudentId = ""; render(); };
+    window.__setMarksClassFilter = (val) => { state.marksClassFilter = val; render(); };
+    window.__goToMarksForExam = (examId) => { state.selectedExamId = examId; state.marksClassFilter = "ALL"; state.route = "marks_entry"; render(); };
     window.__selectPreviewStudent = (studentId) => { state.previewStudentId = studentId; render(); };
     window.closeModal = closeModal;
 

@@ -105,6 +105,33 @@
     const LANG_KEY = "multi_madrasa_lang_v1";
     const CLOUD_DOC_PATH = ["multi_madrasa_system", "primary_state"];
 
+    const DEFAULT_MADRASA_LOGOS = {
+      madrasa_1: "https://i.ibb.co/hJk6tJMF/IMADUDHEEN-LOGO.jpg",
+      madrasa_2: "https://i.ibb.co/nsyv0FSN/Rahmaniya-Madrasa-Emblem.png"
+    };
+
+    function getMadrasaLogoUrl(madrasa) {
+      if (!madrasa) return "";
+      if (madrasa.logoUrl && String(madrasa.logoUrl).trim()) {
+        return String(madrasa.logoUrl).trim();
+      }
+      if (DEFAULT_MADRASA_LOGOS[madrasa.id]) {
+        return DEFAULT_MADRASA_LOGOS[madrasa.id];
+      }
+      const upperName = String(madrasa.name || "").toUpperCase();
+      if (upperName.includes("IMADUDHEEN")) return DEFAULT_MADRASA_LOGOS.madrasa_1;
+      if (upperName.includes("RAHMANIYYA") || upperName.includes("RAHMANIYA")) return DEFAULT_MADRASA_LOGOS.madrasa_2;
+      return "";
+    }
+
+    function renderMadrasaLogoInner(madrasa, fallbackText = "MM") {
+      const url = getMadrasaLogoUrl(madrasa);
+      const code = (madrasa?.logoText || fallbackText || "MM").replace(/"/g, "&quot;");
+      if (!url) return code;
+      const safeUrl = url.replace(/"/g, "&quot;");
+      return `<img src="${safeUrl}" alt="${code}" class="w-full h-full object-contain rounded-inherit" onerror="this.style.display='none'; this.parentElement.textContent='${code}';" />`;
+    }
+
     // Strictly ordered: Quran -> Hifz -> Fiqh -> Aqeedah, followed by remaining Arabic subjects
     const MASTER_SUBJECTS = [
       { key: "quran", ar: "القرآن", maxMarks: 100, passMarks: 35 },
@@ -325,6 +352,7 @@
             phone: "+91 98470 11223",
             email: "imadudheen.madrasa@example.org",
             logoText: "IHSM",
+            logoUrl: "https://i.ibb.co/hJk6tJMF/IMADUDHEEN-LOGO.jpg",
             adminUsername: "madrasa1",
             adminPassword: "123",
             teachersCount: 3,
@@ -341,6 +369,7 @@
             phone: "+91 98470 44556",
             email: "rahmaniyya.madrasa@example.org",
             logoText: "RSM",
+            logoUrl: "https://i.ibb.co/nsyv0FSN/Rahmaniya-Madrasa-Emblem.png",
             adminUsername: "madrasa2",
             adminPassword: "123",
             teachersCount: 3,
@@ -668,8 +697,13 @@
       if (!Array.isArray(dbObj.academicYears)) dbObj.academicYears = [];
       if (!Array.isArray(dbObj.muallims)) {
         dbObj.muallims = [];
-        return;
       }
+      dbObj.madrasas.forEach(m => {
+        if (!m.logoUrl) {
+          const detected = getMadrasaLogoUrl(m);
+          if (detected) m.logoUrl = detected;
+        }
+      });
       dbObj.muallims.forEach(mu => {
         if (!Array.isArray(mu.assignedClassIds)) {
           mu.assignedClassIds = mu.assignedClassId ? [mu.assignedClassId] : [];
@@ -1261,6 +1295,12 @@
       const classMuallimName = getClassMuallimDisplay(student, stuClass);
       const classTotalHajar = Number(stuClass?.totalHajar) || 0;
       const stuHajar = Number(student.studentHajar) || 0;
+      const logoUrl = getMadrasaLogoUrl(madrasa);
+      const fallbackBadge = (madrasa.logoText || "MDR").replace(/"/g, "&quot;");
+
+      const logoHtml = logoUrl
+        ? `<div class="rc-logo-img"><img src="${logoUrl.replace(/"/g, "&quot;")}" alt="${fallbackBadge}" onerror="this.style.display='none'; this.parentElement.innerHTML='<span class=&quot;rc-logo-fallback&quot;>${fallbackBadge}</span>';" /></div>`
+        : `<div class="rc-logo">${fallbackBadge}</div>`;
 
       const examSelectorHtml = isPublic && allPublishedForStudent && allPublishedForStudent.length > 1
         ? `<div class="no-print" style="margin-bottom:14px;padding:10px 14px;border:1px solid #cbd5e1;background:#f8fafc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
@@ -1277,12 +1317,12 @@
         const subPct = subMax > 0 ? ((subObt / subMax) * 100).toFixed(2) : "0.00";
         return `
           <tr>
-            <td style="padding:9px 12px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;font-family:'Amiri',serif;font-size:16px;">${s.displayName}</td>
-            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${s.maxMarks}</td>
-            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${s.passMarks}</td>
-            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;">${s.obtained}</td>
-            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${subPct}%</td>
-            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:${s.passedSubject ? "#15803d" : "#b91c1c"};">
+            <td style="padding:8px 10px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;font-family:'Amiri',serif;font-size:16px;white-space:nowrap;">${s.displayName}</td>
+            <td style="padding:8px 8px;border:1px solid #94a3b8;text-align:center;color:#1e293b;white-space:nowrap;">${s.maxMarks}</td>
+            <td style="padding:8px 8px;border:1px solid #94a3b8;text-align:center;color:#1e293b;white-space:nowrap;">${s.passMarks}</td>
+            <td style="padding:8px 8px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;white-space:nowrap;">${s.obtained}</td>
+            <td style="padding:8px 8px;border:1px solid #94a3b8;text-align:center;color:#1e293b;white-space:nowrap;">${subPct}%</td>
+            <td style="padding:8px 8px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:${s.passedSubject ? "#15803d" : "#b91c1c"};white-space:nowrap;">
               ${s.passedSubject ? "Pass" : "Fail"}
             </td>
           </tr>
@@ -1300,19 +1340,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
+      width: 100%;
       margin: 0;
-      padding: 20px 12px;
+      padding: 0;
       background: #f1f5f9;
       font-family: 'Inter', 'Amiri', sans-serif;
       color: #0f172a;
+      overflow-x: hidden;
+    }
+    body {
+      padding: 16px 10px;
     }
     .report-sheet {
+      width: 100%;
       max-width: 840px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      padding: 28px 30px;
+      padding: 24px 26px;
       box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
     }
     .rc-header {
@@ -1321,10 +1367,36 @@
       border-bottom: 2px solid #0f172a;
     }
     .rc-logo {
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       margin: 0 auto 8px;
+      border-radius: 10px;
+      background: #064e3b;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rc-logo-img {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rc-logo-img img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
       border-radius: 8px;
+    }
+    .rc-logo-fallback {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
       background: #064e3b;
       color: #ffffff;
       font-weight: 700;
@@ -1377,22 +1449,24 @@
     }
     .table-scroll {
       width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: 18px;
     }
     .marks-table {
       width: 100%;
-      min-width: 560px;
+      min-width: 520px;
       border-collapse: collapse;
       text-align: center;
-      font-size: 13px;
+      font-size: 12.5px;
     }
     .marks-table th {
       border: 1px solid #94a3b8;
       background: #e2e8f0;
       color: #0f172a;
       font-weight: 700;
-      padding: 9px 10px;
+      padding: 8px 6px;
       text-align: center;
       white-space: nowrap;
     }
@@ -1403,7 +1477,7 @@
     }
     .summary-table {
       width: 50%;
-      min-width: 280px;
+      min-width: 270px;
       border-collapse: collapse;
       font-size: 13px;
     }
@@ -1437,14 +1511,12 @@
     }
     .sign-row {
       display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
+      justify-content: flex-end;
       padding-top: 12px;
       font-size: 12px;
     }
     .sign-block {
-      width: 180px;
+      width: 220px;
       text-align: center;
     }
     .sign-line {
@@ -1457,11 +1529,6 @@
       font-size: 11px;
       color: #475569;
       margin-top: 2px;
-    }
-    .date-mid {
-      text-align: center;
-      color: #334155;
-      font-size: 12px;
     }
     .print-wrap {
       text-align: center;
@@ -1479,14 +1546,15 @@
     }
     .btn-print:hover { background: #152a45; }
     @media (max-width: 640px) {
-      .report-sheet { padding: 16px 12px; }
+      body { padding: 10px 6px; }
+      .report-sheet { padding: 14px 10px; }
       .info-table, .info-table tbody, .info-table tr, .info-table td {
         display: block;
         width: 100%;
       }
       .info-table tr { margin-bottom: 6px; }
       .summary-table { width: 100%; }
-      .sign-row { flex-direction: column; align-items: center; gap: 22px; }
+      .sign-row { justify-content: center; }
     }
     @media print {
       body { background: #ffffff; padding: 0; }
@@ -1500,7 +1568,7 @@
     ${examSelectorHtml}
 
     <div class="rc-header">
-      <div class="rc-logo">${madrasa.logoText || "MDR"}</div>
+      ${logoHtml}
       <h1 class="rc-madrasa">${madrasa.name}</h1>
       <h2 class="rc-title">STUDENT REPORT CARD</h2>
     </div>
@@ -1581,11 +1649,6 @@
 
     <div class="sign-row">
       <div class="sign-block">
-        <div class="sign-line">Class Muallim</div>
-        <div class="sign-sub">${classMuallimName}</div>
-      </div>
-      <div class="date-mid">Date: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</div>
-      <div class="sign-block">
         <div class="sign-line">Sadar Muallim</div>
         <div class="sign-sub">${madrasa.sadarMuallim || "-"}</div>
       </div>
@@ -1628,9 +1691,10 @@
       const classMuallimName = getClassMuallimDisplay(student, stuClass);
       const classTotalHajar = Number(stuClass?.totalHajar) || 0;
       const stuHajar = Number(student.studentHajar) || 0;
+      const logoUrl = getMadrasaLogoUrl(madrasa);
 
       return `
-        <div class="print-only-container bg-white border border-slate-300 shadow-xs p-4 sm:p-7 mt-6 max-w-4xl mx-auto">
+        <div class="print-only-container bg-white text-slate-900 border border-slate-300 shadow-xs p-4 sm:p-7 mt-6 max-w-4xl mx-auto">
           ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
             <div class="no-print mb-4 p-3 bg-slate-50 border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span class="text-xs font-semibold text-slate-700">Multiple published examinations found:</span>
@@ -1643,7 +1707,9 @@
           ` : ""}
 
           <div class="text-center pb-3 border-b-2 border-slate-900">
-            <div class="w-11 h-11 mx-auto mb-2 rounded-lg bg-emerald-900 text-white font-bold text-sm flex items-center justify-center">${madrasa.logoText || "MDR"}</div>
+            <div class="w-14 h-14 mx-auto mb-2 rounded-lg ${logoUrl ? "bg-white p-1 border border-slate-200" : "bg-emerald-900 text-white"} font-bold text-sm flex items-center justify-center overflow-hidden">
+              ${renderMadrasaLogoInner(madrasa, "MDR")}
+            </div>
             <div class="text-base sm:text-lg font-bold text-emerald-900 tracking-wide">${madrasa.name}</div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-wider mt-0.5">STUDENT REPORT CARD</h2>
           </div>
@@ -1743,15 +1809,8 @@
             RESULT: ${isPass ? "PASSED" : "FAILED"}
           </div>
 
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pt-2 text-xs">
-            <div class="w-44 text-center">
-              <div class="border-t border-slate-700 pt-1 font-bold text-slate-900">Class Muallim</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">${classMuallimName}</div>
-            </div>
-            <div class="text-slate-600 text-center">
-              Date: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-            </div>
-            <div class="w-44 text-center">
+          <div class="flex justify-center sm:justify-end pt-2 text-xs">
+            <div class="w-52 text-center">
               <div class="border-t border-slate-700 pt-1 font-bold text-slate-900">Sadar Muallim</div>
               <div class="text-[11px] text-slate-600 mt-0.5">${madrasa.sadarMuallim || "-"}</div>
             </div>
@@ -1844,14 +1903,14 @@
       const m = state.db.madrasas.find(x => x.id === madrasaId);
       const nameEl = document.getElementById("pub-card-madrasa-name");
       const logoEl = document.getElementById("pub-card-logo");
-      if (nameEl && m) nameEl.textContent = m.name;
-      if (logoEl && m) logoEl.textContent = m.logoText || "MDR";
+      if (nameEl) nameEl.textContent = m ? m.name : "MADRASA EXAMINATION RESULT";
+      if (logoEl) logoEl.innerHTML = renderMadrasaLogoInner(m, "MM");
     };
 
     function renderPublicResultPortal() {
       const activeMadrasas = state.db.madrasas.filter(m => m.active);
-      const selectedMadrasaId = state.publicResult?.madrasa?.id || (activeMadrasas[0]?.id || "");
-      const activeMadrasa = activeMadrasas.find(m => m.id === selectedMadrasaId) || activeMadrasas[0] || null;
+      const selectedMadrasaId = state.publicResult?.madrasa?.id || "";
+      const selectedMadrasa = activeMadrasas.find(m => m.id === selectedMadrasaId) || null;
       const selectedAdm = state.publicResult?.student?.admissionNo || "";
       const selectedDob = state.publicResult?.student?.dob || "";
 
@@ -1862,7 +1921,7 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0">MM</div>
                 <div class="min-w-0">
-                  <div class="font-semibold text-sm sm:text-base text-white leading-tight truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
+                  <div class="font-semibold text-sm sm:text-base text-white leading-tight truncate">${t("appName")}</div>
                   <div class="text-[11px] text-slate-300 truncate">${t("publicResultPortal")}</div>
                 </div>
               </div>
@@ -1876,11 +1935,11 @@
           <main class="flex-1 flex flex-col items-center justify-center px-3 sm:px-6 py-6 sm:py-10">
             <div class="no-print w-full max-w-md rounded-2xl p-6 sm:p-8 result-card-panel">
               <div class="flex flex-col items-center text-center">
-                <div id="pub-card-logo" class="w-16 h-16 rounded-full bg-white text-slate-950 font-bold text-base flex items-center justify-center shadow-md border-2 border-amber-300/80 mb-3.5">
-                  ${activeMadrasa?.logoText || "MDR"}
+                <div id="pub-card-logo" class="w-16 h-16 rounded-full bg-white text-slate-950 font-bold text-base flex items-center justify-center shadow-md border-2 border-amber-300/80 mb-3.5 p-1 overflow-hidden">
+                  ${renderMadrasaLogoInner(selectedMadrasa, "MM")}
                 </div>
                 <h1 id="pub-card-madrasa-name" class="text-lg sm:text-xl font-bold text-white tracking-wide leading-snug">
-                  ${activeMadrasa?.name || "MADRASA EXAMINATION RESULT"}
+                  ${selectedMadrasa ? selectedMadrasa.name : "MADRASA EXAMINATION RESULT"}
                 </h1>
                 <p class="text-xs sm:text-sm text-slate-300 mt-1">${t("publicResultPortal")}</p>
               </div>
@@ -1889,6 +1948,7 @@
                 <div>
                   <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("selectMadrasa")}</label>
                   <select id="pub-madrasa" required onchange="window.__onPublicMadrasaChange(this.value)" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium focus:ring-2 focus:ring-blue-400 outline-none">
+                    <option value="" ${!selectedMadrasaId ? "selected" : ""}>-- ${t("selectMadrasa")} --</option>
                     ${activeMadrasas.map(m => `
                       <option value="${m.id}" ${m.id === selectedMadrasaId ? "selected" : ""}>${m.name}</option>
                     `).join("")}
@@ -1897,7 +1957,7 @@
 
                 <div>
                   <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("admissionNumber")}</label>
-                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="e.g., IHSM-101" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium uppercase focus:ring-2 focus:ring-blue-400 outline-none" />
+                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="Enter Admission Number" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium uppercase focus:ring-2 focus:ring-blue-400 outline-none" />
                 </div>
 
                 <div>
@@ -1918,7 +1978,7 @@
               </form>
 
               <p class="mt-5 text-center text-[11px] sm:text-xs text-slate-300/90 leading-relaxed">
-                ⓘ Enter your Admission Number and Date of Birth to open the report card in a new tab.
+                ⓘ Select your Madrasa, enter Admission Number and Date of Birth to open the report card in a new tab.
               </p>
             </div>
 
@@ -2020,12 +2080,13 @@
                 const mStudents = state.db.students.filter(s => s.madrasaId === m.id);
                 const mActive = mStudents.filter(s => s.status === "Active").length;
                 const mClasses = state.db.classes.filter(c => c.madrasaId === m.id).length;
+                const logoUrl = getMadrasaLogoUrl(m);
                 return `
                   <div class="glass-card rounded-xl p-5 border ${m.active ? "border-slate-200" : "border-rose-200 bg-rose-50/30"} shadow-sm flex flex-col justify-between gap-4">
                     <div>
                       <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
-                          <div class="w-12 h-12 rounded-xl bg-emerald-900 text-amber-300 font-bold flex items-center justify-center shrink-0">${m.logoText || "MDR"}</div>
+                          <div class="w-12 h-12 rounded-xl ${logoUrl ? "bg-white p-1 border border-slate-200" : "bg-emerald-900 text-amber-300"} font-bold flex items-center justify-center shrink-0 overflow-hidden">${renderMadrasaLogoInner(m, "MDR")}</div>
                           <div>
                             <div class="flex items-center gap-2 flex-wrap">
                               <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${m.code}</span>
@@ -2089,7 +2150,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${t("madrasas")}</h1>
-              <p class="text-sm text-slate-500">Create Madrasas, manage login credentials, activate/deactivate accounts, and inspect data.</p>
+              <p class="text-sm text-slate-500">Create Madrasas, manage login credentials, logos, activate/deactivate accounts, and inspect data.</p>
             </div>
             <button onclick="window.__openMadrasaModal()" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Add Madrasa</button>
           </div>
@@ -2205,18 +2266,22 @@
       const activeStudents = students.filter(s => s.status === "Active").length;
       const classes = state.db.classes.filter(c => c.madrasaId === mId);
       const exams = state.db.examinations.filter(e => e.madrasaId === mId);
+      const logoUrl = getMadrasaLogoUrl(madrasa);
 
       return `
         <div class="space-y-6">
           <div class="bg-white rounded-xl p-5 sm:p-6 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${madrasa.code}</span>
-                <span>${madrasa.place}</span>
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${logoUrl ? "bg-white p-1 border border-slate-200" : "bg-emerald-900 text-white"} font-bold flex items-center justify-center shrink-0 overflow-hidden">${renderMadrasaLogoInner(madrasa, "MDR")}</div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
+                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${madrasa.code}</span>
+                  <span>${madrasa.place}</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">${madrasa.name}</h1>
+                ${madrasa.nameMl ? `<p class="text-slate-600 text-sm font-malayalam mt-0.5">${madrasa.nameMl}</p>` : ""}
+                <p class="text-xs text-slate-500 mt-1">Sadar Muallim: <strong class="text-slate-800">${madrasa.sadarMuallim}</strong></p>
               </div>
-              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">${madrasa.name}</h1>
-              ${madrasa.nameMl ? `<p class="text-slate-600 text-sm font-malayalam mt-0.5">${madrasa.nameMl}</p>` : ""}
-              <p class="text-xs text-slate-500 mt-1">Sadar Muallim: <strong class="text-slate-800">${madrasa.sadarMuallim}</strong></p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
               <button onclick="window.__openClassModal('${mId}')" class="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm inline-flex items-center cursor-pointer">+ Add Class</button>
@@ -2907,6 +2972,7 @@
       const isMaster = state.session.role === "master_admin";
       const inMadrasaWorkspace = !isMaster || Boolean(state.activeMadrasaContext);
       const activeMadrasa = inMadrasaWorkspace ? getScopedMadrasa() : null;
+      const activeLogoUrl = activeMadrasa ? getMadrasaLogoUrl(activeMadrasa) : "";
 
       const navItems = !inMadrasaWorkspace
         ? [
@@ -2961,7 +3027,7 @@
           <aside id="mobile-nav-drawer" class="no-print fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:static lg:w-64 bg-slate-900 text-slate-100 flex flex-col justify-between shrink-0 overflow-y-auto transform transition-transform duration-200 ease-out lg:translate-x-0 ${state.mobileNavOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"}">
             <div>
               <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-emerald-800 text-white font-bold flex items-center justify-center text-sm shrink-0">${activeMadrasa ? (activeMadrasa.logoText || "MD").slice(0, 3) : "MM"}</div>
+                <div class="w-9 h-9 rounded-lg ${activeLogoUrl ? "bg-white p-0.5" : "bg-emerald-800 text-white"} font-bold flex items-center justify-center text-sm shrink-0 overflow-hidden">${activeMadrasa ? renderMadrasaLogoInner(activeMadrasa, "MD") : "MM"}</div>
                 <div class="min-w-0 flex-1">
                   <div class="font-semibold text-sm text-white truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
                   <div class="text-[11px] text-slate-400 truncate">${isMaster ? "Central Admin" : "Madrasa Admin"}</div>
@@ -3141,6 +3207,10 @@
                 <input name="phone" value="${m?.phone || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
               </div>
             </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa Logo Direct Image URL (Optional)</label>
+              <input name="logoUrl" type="url" value="${m?.logoUrl || ""}" placeholder="https://i.ibb.co/..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa Admin Username *</label>
@@ -3164,6 +3234,7 @@
         const fd = new FormData(e.target);
         const obj = Object.fromEntries(fd.entries());
         obj.teachersCount = Number(obj.teachersCount) || 0;
+        obj.logoUrl = String(obj.logoUrl || "").trim();
 
         if (m) {
           Object.assign(m, obj);

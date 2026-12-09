@@ -35,6 +35,14 @@
       font-size: 1.05em;
       line-height: 1.7;
     }
+    .result-portal-bg {
+      background: radial-gradient(circle at top, #102a54 0%, #071936 55%, #040f24 100%);
+    }
+    .result-card-panel {
+      background: rgba(15, 33, 66, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 24px 60px rgba(2, 8, 23, 0.55);
+    }
     @media print {
       body {
         background: #ffffff !important;
@@ -186,7 +194,7 @@
         appSubtitle: "Centralized Management & Result Portal",
         masterPortal: "Central Management Portal",
         madrasaPortal: "Madrasa Admin Portal",
-        publicResultPortal: "Public Result Portal",
+        publicResultPortal: "Student Result Portal",
         login: "Sign In",
         logout: "Sign Out",
         username: "Username / Admin ID",
@@ -208,9 +216,9 @@
         marksEntry: "Marks Entry",
         results: "Results & Marksheets",
         reports: "Reports & Export",
-        checkResult: "Check Result",
-        admissionNumber: "Madrasa Admission Number",
-        dateOfBirth: "Date of Birth",
+        checkResult: "Get Report Card",
+        admissionNumber: "Enter Admission Number",
+        dateOfBirth: "Enter Date of Birth",
         selectMadrasa: "Select Madrasa",
         downloadPdf: "Download / Print PDF",
         exportCsv: "Export Excel / CSV",
@@ -242,7 +250,7 @@
         appSubtitle: "കേന്ദ്രീകൃത മാനേജ്‌മെന്റ് & റിസൾട്ട് പോർട്ടൽ",
         masterPortal: "കേന്ദ്ര മാനേജ്‌മെന്റ് പോർട്ടൽ",
         madrasaPortal: "മദ്രസ അഡ്മിൻ പോർട്ടൽ",
-        publicResultPortal: "പൊതു റിസൾട്ട് പോർട്ടൽ",
+        publicResultPortal: "വിദ്യാർത്ഥി റിസൾട്ട് പോർട്ടൽ",
         login: "ലോഗിൻ ചെയ്യുക",
         logout: "ലോഗ് ഔട്ട്",
         username: "യൂസർനെയിം / അഡ്മിൻ ഐഡി",
@@ -1832,72 +1840,89 @@
       }
     }
 
+    window.__onPublicMadrasaChange = (madrasaId) => {
+      const m = state.db.madrasas.find(x => x.id === madrasaId);
+      const nameEl = document.getElementById("pub-card-madrasa-name");
+      const logoEl = document.getElementById("pub-card-logo");
+      if (nameEl && m) nameEl.textContent = m.name;
+      if (logoEl && m) logoEl.textContent = m.logoText || "MDR";
+    };
+
     function renderPublicResultPortal() {
       const activeMadrasas = state.db.madrasas.filter(m => m.active);
       const selectedMadrasaId = state.publicResult?.madrasa?.id || (activeMadrasas[0]?.id || "");
+      const activeMadrasa = activeMadrasas.find(m => m.id === selectedMadrasaId) || activeMadrasas[0] || null;
       const selectedAdm = state.publicResult?.student?.admissionNo || "";
       const selectedDob = state.publicResult?.student?.dob || "";
 
       return `
-        <div class="min-h-screen flex flex-col">
-          <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
-            <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-h-screen flex flex-col result-portal-bg text-slate-100">
+          <header class="no-print border-b border-white/10 bg-slate-950/50 backdrop-blur-xs sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-lg bg-emerald-800 text-white font-bold text-sm flex items-center justify-center shrink-0">MM</div>
+                <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0">MM</div>
                 <div class="min-w-0">
-                  <div class="font-semibold text-sm sm:text-base text-slate-900 leading-tight truncate">${t("appName")}</div>
-                  <div class="text-xs text-slate-500 truncate">${t("publicResultPortal")}</div>
+                  <div class="font-semibold text-sm sm:text-base text-white leading-tight truncate">${activeMadrasa ? activeMadrasa.name : t("appName")}</div>
+                  <div class="text-[11px] text-slate-300 truncate">${t("publicResultPortal")}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button onclick="window.__toggleLang()" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center cursor-pointer">${t("langToggle")}</button>
-                <button onclick="window.__setRoute('login')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-semibold hover:bg-emerald-900 inline-flex items-center cursor-pointer">Admin Login</button>
+                <button onclick="window.__toggleLang()" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-white/20 bg-white/5 text-xs font-semibold text-slate-100 hover:bg-white/15 inline-flex items-center cursor-pointer">${t("langToggle")}</button>
+                <button onclick="window.__setRoute('login')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 inline-flex items-center cursor-pointer">Admin Login</button>
               </div>
             </div>
           </header>
 
-          <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8">
-            <div class="no-print bg-white rounded-xl p-5 sm:p-6 border border-slate-200 mb-5">
-              <div class="text-xs font-semibold text-emerald-800 mb-1">Student & Parent Self-Service</div>
-              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">${t("publicResultPortal")}</h1>
-              <p class="text-slate-600 text-xs sm:text-sm mt-1">Select your Madrasa and enter both <strong>Madrasa Admission Number</strong> and <strong>Date of Birth</strong> to open the marksheet in a new tab.</p>
-            </div>
+          <main class="flex-1 flex flex-col items-center justify-center px-3 sm:px-6 py-6 sm:py-10">
+            <div class="no-print w-full max-w-md rounded-2xl p-6 sm:p-8 result-card-panel">
+              <div class="flex flex-col items-center text-center">
+                <div id="pub-card-logo" class="w-16 h-16 rounded-full bg-white text-slate-950 font-bold text-base flex items-center justify-center shadow-md border-2 border-amber-300/80 mb-3.5">
+                  ${activeMadrasa?.logoText || "MDR"}
+                </div>
+                <h1 id="pub-card-madrasa-name" class="text-lg sm:text-xl font-bold text-white tracking-wide leading-snug">
+                  ${activeMadrasa?.name || "MADRASA EXAMINATION RESULT"}
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">${t("publicResultPortal")}</p>
+              </div>
 
-            <form id="public-result-form" class="no-print bg-white rounded-xl p-4 sm:p-6 border border-slate-200">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <form id="public-result-form" class="mt-6 space-y-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("selectMadrasa")} *</label>
-                  <select id="pub-madrasa" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none">
+                  <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("selectMadrasa")}</label>
+                  <select id="pub-madrasa" required onchange="window.__onPublicMadrasaChange(this.value)" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium focus:ring-2 focus:ring-blue-400 outline-none">
                     ${activeMadrasas.map(m => `
                       <option value="${m.id}" ${m.id === selectedMadrasaId ? "selected" : ""}>${m.name}</option>
                     `).join("")}
                   </select>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("admissionNumber")} *</label>
-                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="Enter Admission Number" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium uppercase focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1.5">${t("dateOfBirth")} *</label>
-                  <input id="pub-dob" type="date" required value="${selectedDob}" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm min-h-[42px] font-medium focus:ring-2 focus:ring-emerald-700 focus:border-emerald-700 outline-none" />
-                </div>
-              </div>
 
-              <div class="mt-5 flex justify-end">
-                <button type="submit" class="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm transition cursor-pointer">
-                  ${t("checkResult")} ↗
+                <div>
+                  <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("admissionNumber")}</label>
+                  <input id="pub-adm" type="text" required value="${selectedAdm}" placeholder="e.g., IHSM-101" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium uppercase focus:ring-2 focus:ring-blue-400 outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("dateOfBirth")}</label>
+                  <input id="pub-dob" type="date" required value="${selectedDob}" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium focus:ring-2 focus:ring-blue-400 outline-none" />
+                </div>
+
+                <button type="submit" class="mt-2 w-full min-h-[46px] py-2.5 px-5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold text-sm shadow-md transition inline-flex items-center justify-center gap-2 cursor-pointer">
+                  <span>🔍</span>
+                  <span>${t("checkResult")}</span>
                 </button>
-              </div>
 
-              ${state.publicError ? `
-                <div class="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold flex items-center gap-2">
-                  <span>⚠</span>
-                  <span>${state.publicError}</span>
-                </div>
-              ` : ""}
-            </form>
+                ${state.publicError ? `
+                  <div class="mt-3 p-3 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-medium text-center">
+                    ${state.publicError}
+                  </div>
+                ` : ""}
+              </form>
 
-            ${state.publicResult ? renderOfficialMarksheetCard(state.publicResult, true) : ""}
+              <p class="mt-5 text-center text-[11px] sm:text-xs text-slate-300/90 leading-relaxed">
+                ⓘ Enter your Admission Number and Date of Birth to open the report card in a new tab.
+              </p>
+            </div>
+
+            ${state.publicResult ? `<div class="w-full max-w-4xl">${renderOfficialMarksheetCard(state.publicResult, true)}</div>` : ""}
           </main>
         </div>
       `;
@@ -4026,7 +4051,20 @@
 
     window.__toggleMobileNav = () => setMobileNavOpen(!state.mobileNavOpen);
     window.__closeMobileNav = () => setMobileNavOpen(false);
-    window.__setRoute = (r) => { state.route = r; state.mobileNavOpen = false; render(); };
+    window.__setRoute = (r) => {
+      state.route = r;
+      state.mobileNavOpen = false;
+      try {
+        const url = new URL(window.location.href);
+        if (r === "public_result") {
+          url.searchParams.set("view", "result");
+        } else {
+          url.searchParams.delete("view");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {}
+      render();
+    };
     window.__logout = logout;
     window.__toggleLang = toggleLanguage;
     window.__switchPublicExam = (examId) => {
@@ -4143,6 +4181,11 @@
         }
       }
     });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("view") === "result" || window.location.hash === "#result") {
+      state.route = "public_result";
+    }
 
     render();
     initFirebaseSync();

@@ -1255,35 +1255,38 @@
       const stuHajar = Number(student.studentHajar) || 0;
 
       const examSelectorHtml = isPublic && allPublishedForStudent && allPublishedForStudent.length > 1
-        ? `<div class="no-print" style="margin-bottom:16px;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        ? `<div class="no-print" style="margin-bottom:14px;padding:10px 14px;border:1px solid #cbd5e1;background:#f8fafc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
              <span style="font-size:12px;font-weight:600;color:#334155;">Select Published Examination:</span>
-             <select id="tab-exam-switcher" style="padding:7px 12px;border-radius:8px;border:1px solid #94a3b8;background:#fff;font-size:13px;font-weight:600;color:#0f172a;">
+             <select id="tab-exam-switcher" style="padding:6px 10px;border:1px solid #94a3b8;background:#fff;font-size:13px;font-weight:600;color:#0f172a;">
                ${allPublishedForStudent.map(item => `<option value="${item.exam.id}" ${item.exam.id === exam.id ? "selected" : ""}>${item.exam.name} (${item.exam.academicYear})</option>`).join("")}
              </select>
            </div>`
         : "";
 
-      const rowsHtml = calc.subjectBreakdown.map((s, idx) => `
-        <tr style="background:${idx % 2 === 1 ? "#f8fafc" : "#ffffff"};">
-          <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;">${idx + 1}</td>
-          <td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;color:#0f172a;font-family:'Amiri',serif;font-size:16px;">${s.displayName}</td>
-          <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;color:#334155;">${s.maxMarks}</td>
-          <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;color:#334155;">${s.passMarks}</td>
-          <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;color:${s.passedSubject ? "#0f172a" : "#be123c"};">${s.obtained}</td>
-          <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">
-            <span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${s.passedSubject ? "#dcfce7" : "#ffe4e6"};color:${s.passedSubject ? "#166534" : "#9f1239"};">
-              ${s.passedSubject ? "Pass" : "Deficient"}
-            </span>
-          </td>
-        </tr>
-      `).join("");
+      const rowsHtml = calc.subjectBreakdown.map((s) => {
+        const subMax = Number(s.maxMarks) || 0;
+        const subObt = Number(s.obtained) || 0;
+        const subPct = subMax > 0 ? ((subObt / subMax) * 100).toFixed(2) : "0.00";
+        return `
+          <tr>
+            <td style="padding:9px 12px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;font-family:'Amiri',serif;font-size:16px;">${s.displayName}</td>
+            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${s.maxMarks}</td>
+            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${s.passMarks}</td>
+            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:#0f172a;">${s.obtained}</td>
+            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;color:#1e293b;">${subPct}%</td>
+            <td style="padding:9px 10px;border:1px solid #94a3b8;text-align:center;font-weight:700;color:${s.passedSubject ? "#15803d" : "#b91c1c"};">
+              ${s.passedSubject ? "Pass" : "Fail"}
+            </td>
+          </tr>
+        `;
+      }).join("");
 
       return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Marksheet - ${student.fullName} (${student.admissionNo})</title>
+  <title>Student Report Card - ${student.fullName} (${student.admissionNo})</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1291,316 +1294,297 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px 14px;
+      padding: 20px 12px;
       background: #f1f5f9;
       font-family: 'Inter', 'Amiri', sans-serif;
       color: #0f172a;
     }
-    .sheet {
-      max-width: 880px;
+    .report-sheet {
+      max-width: 840px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      padding: 28px 30px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
     }
-    .sheet-header {
-      padding: 24px 28px;
-      background: #f8fafc;
-      border-bottom: 2px solid #065f46;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+    .rc-header {
+      text-align: center;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #0f172a;
     }
-    .brand-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-    .badge-box {
-      width: 52px;
-      height: 52px;
-      border-radius: 10px;
+    .rc-logo {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 8px;
+      border-radius: 8px;
       background: #064e3b;
       color: #ffffff;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
     }
-    .madrasa-title {
+    .rc-madrasa {
       margin: 0;
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 700;
-      letter-spacing: 0.2px;
-      color: #0f172a;
+      color: #064e3b;
+      letter-spacing: 0.3px;
     }
-    .madrasa-sub {
+    .rc-title {
       margin: 4px 0 0;
-      font-size: 12px;
-      color: #475569;
-    }
-    .exam-box {
-      text-align: center;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 16px;
-    }
-    .exam-kicker {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
+      font-size: 16px;
       font-weight: 700;
-      color: #065f46;
+      letter-spacing: 0.6px;
+      color: #0f172a;
     }
-    .exam-yr {
-      font-size: 14px;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-    .exam-nm {
-      font-size: 12px;
-      color: #475569;
-      margin-top: 2px;
-    }
-    .sheet-body {
-      padding: 24px 28px;
-    }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 22px;
+    .rc-session {
       text-align: center;
-    }
-    .meta-cell {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px;
-    }
-    .meta-lbl {
-      font-size: 11px;
-      color: #64748b;
-      font-weight: 500;
-    }
-    .meta-val {
       font-size: 13px;
+      font-weight: 500;
+      color: #334155;
+      margin: 12px 0 14px;
+    }
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .info-table td {
+      border: 1px solid #94a3b8;
+      padding: 7px 10px;
+    }
+    .info-lbl {
       font-weight: 700;
       color: #0f172a;
-      margin-top: 3px;
+      background: #f8fafc;
+      width: 21%;
+      white-space: nowrap;
     }
-    .table-wrap {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      overflow-x: auto;
-      margin-bottom: 22px;
+    .info-val {
+      color: #1e293b;
+      width: 29%;
     }
-    table {
+    .table-scroll {
       width: 100%;
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+    .marks-table {
+      width: 100%;
+      min-width: 560px;
       border-collapse: collapse;
       text-align: center;
       font-size: 13px;
     }
-    thead th {
-      background: #0f172a;
-      color: #ffffff;
-      padding: 11px 12px;
-      font-weight: 600;
+    .marks-table th {
+      border: 1px solid #94a3b8;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 9px 10px;
       text-align: center;
       white-space: nowrap;
     }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 24px;
-      text-align: center;
-    }
-    .sum-card {
-      border-radius: 10px;
-      padding: 12px 10px;
-      border: 1px solid #e2e8f0;
-    }
-    .sum-lbl {
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .sum-val {
-      font-size: 18px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-    .footer-sign {
-      border-top: 1px solid #cbd5e1;
-      padding-top: 18px;
+    .summary-wrap {
       display: flex;
-      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-bottom: 18px;
+    }
+    .summary-table {
+      width: 50%;
+      min-width: 280px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .summary-table td {
+      border: 1px solid #94a3b8;
+      padding: 7px 12px;
+    }
+    .summary-table td:first-child {
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fafc;
+      text-align: left;
+      width: 52%;
+    }
+    .summary-table td:last-child {
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      width: 48%;
+    }
+    .result-banner {
+      border: 1.5px solid #0f172a;
+      padding: 11px 16px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 34px;
+      color: ${isPass ? "#15803d" : "#b91c1c"};
+      background: #ffffff;
+    }
+    .sign-row {
+      display: flex;
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
+      padding-top: 12px;
+      font-size: 12px;
     }
-    .sadar-box {
-      text-align: right;
-      margin-left: auto;
+    .sign-block {
+      width: 180px;
+      text-align: center;
     }
-    .sadar-role {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #64748b;
-      font-weight: 600;
-    }
-    .sadar-name {
-      font-size: 14px;
+    .sign-line {
+      border-top: 1px solid #334155;
+      padding-top: 5px;
       font-weight: 700;
       color: #0f172a;
-      margin-top: 4px;
     }
-    .actions-bar {
-      margin-top: 20px;
-      padding-top: 14px;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
+    .sign-sub {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .date-mid {
+      text-align: center;
+      color: #334155;
+      font-size: 12px;
+    }
+    .print-wrap {
+      text-align: center;
+      margin-top: 22px;
     }
     .btn-print {
-      background: #065f46;
+      background: #1e3a5f;
       color: #ffffff;
       border: none;
-      padding: 10px 20px;
-      border-radius: 8px;
+      padding: 10px 22px;
+      border-radius: 6px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-print:hover { background: #064e3b; }
+    .btn-print:hover { background: #152a45; }
     @media (max-width: 640px) {
-      .meta-grid { grid-template-columns: 1fr; }
-      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .sadar-box { text-align: center; margin-left: 0; width: 100%; }
-      .sheet-body, .sheet-header { padding: 16px; }
+      .report-sheet { padding: 16px 12px; }
+      .info-table, .info-table tbody, .info-table tr, .info-table td {
+        display: block;
+        width: 100%;
+      }
+      .info-table tr { margin-bottom: 6px; }
+      .summary-table { width: 100%; }
+      .sign-row { flex-direction: column; align-items: center; gap: 22px; }
     }
     @media print {
       body { background: #ffffff; padding: 0; }
-      .sheet { box-shadow: none; border: 1px solid #94a3b8; border-radius: 0; }
+      .report-sheet { box-shadow: none; border: none; padding: 10px; max-width: 100%; }
       .no-print { display: none !important; }
     }
   </style>
 </head>
 <body>
-  <div class="sheet">
-    <div class="sheet-header">
-      <div class="brand-row">
-        <div class="badge-box">${madrasa.logoText || "MDR"}</div>
-        <div>
-          <h1 class="madrasa-title">${madrasa.name}</h1>
-          <p class="madrasa-sub">${madrasa.place}${madrasa.code ? ` • Code: ${madrasa.code}` : ""}</p>
-        </div>
+  <div class="report-sheet">
+    ${examSelectorHtml}
+
+    <div class="rc-header">
+      <div class="rc-logo">${madrasa.logoText || "MDR"}</div>
+      <h1 class="rc-madrasa">${madrasa.name}</h1>
+      <h2 class="rc-title">STUDENT REPORT CARD</h2>
+    </div>
+
+    <div class="rc-session">Academic Session: <strong>${exam.academicYear}</strong> &nbsp;|&nbsp; ${exam.name}</div>
+
+    <table class="info-table">
+      <tbody>
+        <tr>
+          <td class="info-lbl">Student Name:</td>
+          <td class="info-val"><strong>${student.fullName}</strong></td>
+          <td class="info-lbl">Admission No:</td>
+          <td class="info-val"><strong>${student.admissionNo}</strong></td>
+        </tr>
+        <tr>
+          <td class="info-lbl">Father's Name:</td>
+          <td class="info-val">${student.fatherName || "-"}</td>
+          <td class="info-lbl">Class & Division:</td>
+          <td class="info-val">${student.className} - ${student.division}</td>
+        </tr>
+        <tr>
+          <td class="info-lbl">Class Muallim:</td>
+          <td class="info-val">${classMuallimName}</td>
+          <td class="info-lbl">Hajar:</td>
+          <td class="info-val">${stuHajar} / ${classTotalHajar}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="table-scroll">
+      <table class="marks-table">
+        <thead>
+          <tr>
+            <th style="font-family:'Amiri',serif;font-size:15px;">المادة (Subject)</th>
+            <th>Total Marks</th>
+            <th>Passing Marks</th>
+            <th>Obtained Marks</th>
+            <th>Percentage</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="summary-wrap">
+      <table class="summary-table">
+        <tbody>
+          <tr>
+            <td>Total Marks:</td>
+            <td>${calc.maxMarks}</td>
+          </tr>
+          <tr>
+            <td>Marks Obtained:</td>
+            <td>${calc.totalObtained}</td>
+          </tr>
+          <tr>
+            <td>Percentage:</td>
+            <td>${calc.percentage}%</td>
+          </tr>
+          <tr>
+            <td>Grade:</td>
+            <td>${calc.grade}</td>
+          </tr>
+          <tr>
+            <td>Class Position:</td>
+            <td>${rank}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="result-banner">
+      RESULT: ${isPass ? "PASSED" : "FAILED"}
+    </div>
+
+    <div class="sign-row">
+      <div class="sign-block">
+        <div class="sign-line">Class Muallim</div>
+        <div class="sign-sub">${classMuallimName}</div>
       </div>
-      <div class="exam-box">
-        <div class="exam-kicker">Official Statement of Marks</div>
-        <div class="exam-yr">${exam.academicYear}</div>
-        <div class="exam-nm">${exam.name}</div>
+      <div class="date-mid">Date: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</div>
+      <div class="sign-block">
+        <div class="sign-line">Sadar Muallim</div>
+        <div class="sign-sub">${madrasa.sadarMuallim || "-"}</div>
       </div>
     </div>
 
-    <div class="sheet-body">
-      ${examSelectorHtml}
-
-      <div class="meta-grid">
-        <div class="meta-cell">
-          <div class="meta-lbl">Student Name</div>
-          <div class="meta-val">${student.fullName}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-lbl">Admission Number</div>
-          <div class="meta-val" style="color:#065f46;">${student.admissionNo}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-lbl">Class & Division</div>
-          <div class="meta-val">${student.className} - ${student.division}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-lbl">Class Muallim</div>
-          <div class="meta-val">${classMuallimName}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-lbl">Hajar (Student / Total)</div>
-          <div class="meta-val" style="color:#3730a3;">${stuHajar} / ${classTotalHajar}</div>
-        </div>
-        <div class="meta-cell">
-          <div class="meta-lbl">Examination / Year</div>
-          <div class="meta-val">${exam.name} (${exam.academicYear})</div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>المادة</th>
-              <th>Max Marks</th>
-              <th>Pass Marks</th>
-              <th>Marks Obtained</th>
-              <th>Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="summary-grid">
-        <div class="sum-card" style="background:#ecfdf5;border-color:#a7f3d0;">
-          <div class="sum-lbl" style="color:#065f46;">Total Obtained</div>
-          <div class="sum-val" style="color:#064e3b;">${calc.totalObtained}</div>
-        </div>
-        <div class="sum-card" style="background:#f8fafc;border-color:#cbd5e1;">
-          <div class="sum-lbl" style="color:#475569;">Maximum Marks</div>
-          <div class="sum-val" style="color:#0f172a;">${calc.maxMarks}</div>
-        </div>
-        <div class="sum-card" style="background:#fffbeb;border-color:#fde68a;">
-          <div class="sum-lbl" style="color:#92400e;">Percentage</div>
-          <div class="sum-val" style="color:#78350f;">${calc.percentage}%</div>
-        </div>
-        <div class="sum-card" style="background:#eef2ff;border-color:#c7d2fe;">
-          <div class="sum-lbl" style="color:#3730a3;">Grade / Class Rank</div>
-          <div class="sum-val" style="color:#312e81;">${calc.grade} <span style="font-size:12px;">(R: ${rank})</span></div>
-        </div>
-        <div class="sum-card" style="background:${isPass ? "#047857" : "#be123c"};color:#ffffff;border-color:transparent;">
-          <div class="sum-lbl" style="opacity:0.9;">Status</div>
-          <div class="sum-val">${isPass ? "PASSED" : "FAILED"}</div>
-        </div>
-      </div>
-
-      <div class="footer-sign">
-        <div style="font-size:12px;color:#64748b;">
-          <div>Generated on ${new Date().toLocaleDateString()}</div>
-          <div>Official Examination Record</div>
-        </div>
-        <div class="sadar-box">
-          <div class="sadar-role">Sadar Muallim</div>
-          <div class="sadar-name">${madrasa.sadarMuallim || "-"}</div>
-        </div>
-      </div>
-
-      <div class="actions-bar no-print">
-        <button type="button" class="btn-print" onclick="window.print()">⬇ ${t("downloadPdf")}</button>
-      </div>
+    <div class="print-wrap no-print">
+      <button type="button" class="btn-print" onclick="window.print()">🖨 Print Report Card</button>
     </div>
   </div>
   <script>
@@ -1624,7 +1608,7 @@
         win.document.close();
         return true;
       }
-      showToast("Popup blocked by browser. Allow popups for new-tab marksheet view.", "info");
+      showToast("Popup blocked by browser. Viewing report card below.", "info");
       return false;
     }
 
@@ -1638,142 +1622,140 @@
       const stuHajar = Number(student.studentHajar) || 0;
 
       return `
-        <div class="print-only-container bg-white rounded-xl border border-slate-300 shadow-xs overflow-hidden mt-6">
-          <div class="bg-slate-50 border-b-2 border-emerald-800 p-5 sm:p-7 print:p-6">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-emerald-900 text-white flex items-center justify-center font-bold text-base sm:text-lg shrink-0">
-                  ${madrasa.logoText || "MDR"}
-                </div>
-                <div>
-                  <h2 class="text-lg sm:text-xl font-bold text-slate-900 tracking-wide">${madrasa.name}</h2>
-                  <p class="text-xs text-slate-600 mt-0.5">${madrasa.place}${madrasa.code ? ` • Code: ${madrasa.code}` : ""}</p>
-                </div>
-              </div>
-              <div class="w-full sm:w-auto text-center bg-white px-4 py-2.5 rounded-lg border border-slate-300 shrink-0">
-                <div class="text-[11px] uppercase tracking-wider text-emerald-800 font-semibold">Official Statement of Marks</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">${exam.academicYear}</div>
-                <div class="text-xs text-slate-500">${exam.name}</div>
-              </div>
+        <div class="print-only-container bg-white border border-slate-300 shadow-xs p-4 sm:p-7 mt-6 max-w-4xl mx-auto">
+          ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
+            <div class="no-print mb-4 p-3 bg-slate-50 border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-700">Multiple published examinations found:</span>
+              <select onchange="window.__switchPublicExam(this.value)" class="w-full sm:w-auto text-base sm:text-xs min-h-[40px] font-semibold bg-white border border-slate-300 px-3 py-1.5 text-slate-800">
+                ${allPublishedForStudent.map(item => `
+                  <option value="${item.exam.id}" ${item.exam.id === exam.id ? "selected" : ""}>${item.exam.name} (${item.exam.academicYear})</option>
+                `).join("")}
+              </select>
+            </div>
+          ` : ""}
+
+          <div class="text-center pb-3 border-b-2 border-slate-900">
+            <div class="w-11 h-11 mx-auto mb-2 rounded-lg bg-emerald-900 text-white font-bold text-sm flex items-center justify-center">${madrasa.logoText || "MDR"}</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-900 tracking-wide">${madrasa.name}</div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-wider mt-0.5">STUDENT REPORT CARD</h2>
+          </div>
+
+          <div class="text-center text-xs sm:text-sm text-slate-700 my-3">
+            Academic Session: <strong>${exam.academicYear}</strong> &nbsp;|&nbsp; ${exam.name}
+          </div>
+
+          <div class="overflow-x-auto mb-4">
+            <table class="w-full border-collapse text-xs sm:text-sm border border-slate-400">
+              <tbody>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Student Name:</td>
+                  <td class="border border-slate-400 px-2.5 py-2 font-semibold">${student.fullName}</td>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Admission No:</td>
+                  <td class="border border-slate-400 px-2.5 py-2 font-mono font-semibold">${student.admissionNo}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Father's Name:</td>
+                  <td class="border border-slate-400 px-2.5 py-2">${student.fatherName || "-"}</td>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Class & Division:</td>
+                  <td class="border border-slate-400 px-2.5 py-2">${student.className} - ${student.division}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Class Muallim:</td>
+                  <td class="border border-slate-400 px-2.5 py-2">${classMuallimName}</td>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-2.5 py-2 whitespace-nowrap">Hajar:</td>
+                  <td class="border border-slate-400 px-2.5 py-2">${stuHajar} / ${classTotalHajar}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mb-4">
+            <div class="sm:hidden no-print px-2 py-1 bg-slate-100 border border-b-0 border-slate-400 text-[11px] font-semibold text-slate-600 text-center">← Swipe table horizontally →</div>
+            <div class="overflow-x-auto table-scroll-wrap">
+              <table class="w-full min-w-[540px] print:min-w-0 border-collapse text-center text-xs sm:text-sm border border-slate-400">
+                <thead>
+                  <tr class="bg-slate-200 text-slate-900">
+                    <th class="border border-slate-400 py-2 px-3 font-bold text-center arabic-label">المادة (Subject)</th>
+                    <th class="border border-slate-400 py-2 px-2.5 font-bold text-center whitespace-nowrap">Total Marks</th>
+                    <th class="border border-slate-400 py-2 px-2.5 font-bold text-center whitespace-nowrap">Passing Marks</th>
+                    <th class="border border-slate-400 py-2 px-2.5 font-bold text-center whitespace-nowrap">Obtained Marks</th>
+                    <th class="border border-slate-400 py-2 px-2.5 font-bold text-center whitespace-nowrap">Percentage</th>
+                    <th class="border border-slate-400 py-2 px-2.5 font-bold text-center whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${calc.subjectBreakdown.map(s => {
+                    const subMax = Number(s.maxMarks) || 0;
+                    const subObt = Number(s.obtained) || 0;
+                    const subPct = subMax > 0 ? ((subObt / subMax) * 100).toFixed(2) : "0.00";
+                    return `
+                      <tr>
+                        <td class="border border-slate-400 py-2 px-3 font-bold text-slate-900 text-center arabic-label">${s.displayName}</td>
+                        <td class="border border-slate-400 py-2 px-2.5 text-center">${s.maxMarks}</td>
+                        <td class="border border-slate-400 py-2 px-2.5 text-center">${s.passMarks}</td>
+                        <td class="border border-slate-400 py-2 px-2.5 font-bold text-center">${s.obtained}</td>
+                        <td class="border border-slate-400 py-2 px-2.5 text-center">${subPct}%</td>
+                        <td class="border border-slate-400 py-2 px-2.5 font-bold text-center ${s.passedSubject ? "text-emerald-700" : "text-rose-700"}">${s.passedSubject ? "Pass" : "Fail"}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
             </div>
           </div>
 
-          <div class="p-4 sm:p-7 print:p-6">
-            ${isPublic && allPublishedForStudent && allPublishedForStudent.length > 1 ? `
-              <div class="no-print mb-5 p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-slate-700">Multiple published examinations found for this student:</span>
-                <select onchange="window.__switchPublicExam(this.value)" class="w-full sm:w-auto text-base sm:text-xs min-h-[40px] font-semibold bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-slate-800">
-                  ${allPublishedForStudent.map(item => `
-                    <option value="${item.exam.id}" ${item.exam.id === exam.id ? "selected" : ""}>${item.exam.name} (${item.exam.academicYear})</option>
-                  `).join("")}
-                </select>
-              </div>
-            ` : ""}
+          <div class="flex justify-end mb-4">
+            <table class="w-full sm:w-1/2 border-collapse text-xs sm:text-sm border border-slate-400">
+              <tbody>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-3 py-1.5">Total Marks:</td>
+                  <td class="border border-slate-400 font-bold px-3 py-1.5 text-center">${calc.maxMarks}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-3 py-1.5">Marks Obtained:</td>
+                  <td class="border border-slate-400 font-bold px-3 py-1.5 text-center">${calc.totalObtained}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-3 py-1.5">Percentage:</td>
+                  <td class="border border-slate-400 font-bold px-3 py-1.5 text-center">${calc.percentage}%</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-3 py-1.5">Grade:</td>
+                  <td class="border border-slate-400 font-bold px-3 py-1.5 text-center">${calc.grade}</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 bg-slate-50 font-bold px-3 py-1.5">Class Position:</td>
+                  <td class="border border-slate-400 font-bold px-3 py-1.5 text-center">${rank}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/90 mb-6 text-sm text-center">
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Student Name</div>
-                <div class="font-bold text-slate-900 mt-0.5">${student.fullName}</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Admission Number</div>
-                <div class="font-bold text-emerald-800 mt-0.5 font-mono">${student.admissionNo}</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Class & Division</div>
-                <div class="font-bold text-slate-900 mt-0.5">${student.className} - ${student.division}</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Class Muallim</div>
-                <div class="font-bold text-slate-900 mt-0.5">${classMuallimName}</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Hajar (Student / Total)</div>
-                <div class="font-bold text-indigo-800 mt-0.5">${stuHajar} / ${classTotalHajar}</div>
-              </div>
-              <div class="p-2.5 rounded-lg bg-white border border-slate-200">
-                <div class="text-xs text-slate-500">Examination / Year</div>
-                <div class="font-bold text-slate-900 mt-0.5">${exam.name} (${exam.academicYear})</div>
-              </div>
-            </div>
+          <div class="border-2 border-slate-900 py-2.5 px-4 text-center text-sm sm:text-base font-bold tracking-wide mb-8 ${isPass ? "text-emerald-700" : "text-rose-700"}">
+            RESULT: ${isPass ? "PASSED" : "FAILED"}
+          </div>
 
-            <div class="rounded-xl border border-slate-300 mb-6 overflow-hidden">
-              <div class="sm:hidden no-print px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 text-center">← Swipe table horizontally →</div>
-              <div class="overflow-x-auto table-scroll-wrap">
-                <table class="w-full min-w-[540px] print:min-w-0 text-center border-collapse text-xs sm:text-sm print:text-sm">
-                  <thead>
-                    <tr class="bg-slate-900 text-white">
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">#</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-2.5 print:px-4 font-semibold text-center whitespace-nowrap arabic-label">المادة</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Max Marks</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Pass Marks</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Marks Obtained</th>
-                      <th class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-semibold text-center whitespace-nowrap">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-200">
-                    ${calc.subjectBreakdown.map((s, idx) => `
-                      <tr class="${idx % 2 === 1 ? "bg-slate-50/60" : "bg-white"}">
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-600 text-center whitespace-nowrap">${idx + 1}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 print:py-2.5 print:px-4 font-bold text-slate-900 text-center arabic-label">${s.displayName}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-700 text-center whitespace-nowrap">${s.maxMarks}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-slate-700 text-center whitespace-nowrap">${s.passMarks}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 font-bold text-center whitespace-nowrap ${s.passedSubject ? "text-slate-900" : "text-rose-600"}">${s.obtained}</td>
-                        <td class="py-2.5 px-2.5 sm:py-3 sm:px-3 print:py-2.5 print:px-3 text-center whitespace-nowrap">
-                          <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${s.passedSubject ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">
-                            ${s.passedSubject ? "Pass" : "Deficient"}
-                          </span>
-                        </td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pt-2 text-xs">
+            <div class="w-44 text-center">
+              <div class="border-t border-slate-700 pt-1 font-bold text-slate-900">Class Muallim</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${classMuallimName}</div>
             </div>
+            <div class="text-slate-600 text-center">
+              Date: ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+            </div>
+            <div class="w-44 text-center">
+              <div class="border-t border-slate-700 pt-1 font-bold text-slate-900">Sadar Muallim</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${madrasa.sadarMuallim || "-"}</div>
+            </div>
+          </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-5 print:grid-cols-5 gap-2.5 sm:gap-3 mb-7 text-center">
-              <div class="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div class="text-xs text-emerald-800 font-medium">Total Obtained</div>
-                <div class="text-lg sm:text-xl font-bold text-emerald-950 mt-0.5">${calc.totalObtained}</div>
-              </div>
-              <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="text-xs text-slate-600 font-medium">Maximum Marks</div>
-                <div class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">${calc.maxMarks}</div>
-              </div>
-              <div class="p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-                <div class="text-xs text-amber-800 font-medium">Percentage</div>
-                <div class="text-lg sm:text-xl font-bold text-amber-950 mt-0.5">${calc.percentage}%</div>
-              </div>
-              <div class="p-3 sm:p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                <div class="text-xs text-indigo-800 font-medium">Grade / Class Rank</div>
-                <div class="text-lg sm:text-xl font-bold text-indigo-950 mt-0.5">${calc.grade} <span class="text-xs font-semibold text-indigo-700">(R: ${rank})</span></div>
-              </div>
-              <div class="col-span-2 sm:col-span-1 print:col-span-1 p-3 sm:p-3.5 rounded-xl ${isPass ? "bg-emerald-700 text-white" : "bg-rose-700 text-white"} flex flex-col justify-center items-center">
-                <div class="text-[11px] uppercase tracking-wider opacity-90">Status</div>
-                <div class="text-lg font-bold tracking-wide">${isPass ? t("pass") : t("fail")}</div>
-              </div>
-            </div>
-
-            <div class="pt-5 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div class="text-xs text-slate-500 text-center sm:text-left">
-                <div>Issued on ${new Date().toLocaleDateString()} • Institutional Result Record</div>
-              </div>
-              <div class="text-center sm:text-right">
-                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Sadar Muallim</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">${madrasa.sadarMuallim || "-"}</div>
-              </div>
-            </div>
-
-            <div class="no-print mt-5 pt-4 border-t border-slate-100 flex flex-wrap justify-end gap-2">
-              <button onclick="window.__openCurrentMarksheetTab()" class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm transition cursor-pointer">
-                <span>↗</span>
-                <span>Open in New Tab</span>
-              </button>
-              <button onclick="window.print()" class="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
-                <span>⬇</span>
-                <span>${t("downloadPdf")}</span>
-              </button>
-            </div>
+          <div class="no-print mt-6 pt-4 border-t border-slate-200 flex flex-wrap justify-center gap-2">
+            <button onclick="window.__openCurrentMarksheetTab()" class="min-h-[40px] px-4 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs cursor-pointer">
+              ↗ Open in New Tab
+            </button>
+            <button onclick="window.print()" class="min-h-[40px] px-5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs cursor-pointer">
+              🖨 Print Report Card
+            </button>
           </div>
         </div>
       `;

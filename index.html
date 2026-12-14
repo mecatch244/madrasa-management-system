@@ -214,7 +214,8 @@
         return ia - ib;
       });
     }
-function getStandardSortOrder(item) {
+
+    function getStandardSortOrder(item) {
       const raw = typeof item === "string"
         ? item
         : `${item?.className || item?.name || ""} ${item?.division || ""}`;
@@ -245,6 +246,7 @@ function getStandardSortOrder(item) {
         );
       });
     }
+
     function normalizeGenderValue(val) {
       const v = String(val || "").trim().toLowerCase();
       if (["girl", "girls", "f", "female", "penn", "പെൺകുട്ടി"].includes(v)) return "Girl";
@@ -261,6 +263,13 @@ function getStandardSortOrder(item) {
       }
       const s = String(val).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        const day = dmy[1].padStart(2, "0");
+        const month = dmy[2].padStart(2, "0");
+        const year = dmy[3];
+        return `${year}-${month}-${day}`;
+      }
       const d = new Date(s);
       if (!Number.isNaN(d.getTime())) {
         return d.toISOString().slice(0, 10);
@@ -1969,7 +1978,7 @@ function getStandardSortOrder(item) {
       const mId = madrasa.id;
       const students = state.db.students.filter(s => s.madrasaId === mId);
       const activeStudents = students.filter(s => s.status === "Active").length;
-      const classes = state.db.classes.filter(c => c.madrasaId === mId);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === mId));
       const exams = state.db.examinations.filter(e => e.madrasaId === mId);
       const logoUrl = getMadrasaLogoUrl(madrasa);
 
@@ -2056,7 +2065,9 @@ function getStandardSortOrder(item) {
     function renderStudentsView(isAllMadrasasMaster = false) {
       const mId = isAllMadrasasMaster ? (state.filterMadrasaId || "ALL") : getScopedMadrasa().id;
       const searchQ = (state.studentSearch || "").trim().toLowerCase();
-      const availableClasses = state.db.classes.filter(c => mId === "ALL" ? true : c.madrasaId === mId);
+      const availableClasses = sortByStd1To11(
+        state.db.classes.filter(c => mId === "ALL" ? true : c.madrasaId === mId)
+      );
       const selectedClassId = (state.studentClassFilter && (state.studentClassFilter === "ALL" || availableClasses.some(c => c.id === state.studentClassFilter)))
         ? state.studentClassFilter
         : "ALL";
@@ -2104,7 +2115,9 @@ function getStandardSortOrder(item) {
               ${availableClasses.map(c => {
                 const md = isAllMadrasasMaster ? state.db.madrasas.find(x => x.id === c.madrasaId) : null;
                 const count = state.db.students.filter(s => (getClassForStudent(s)?.id || s.classId) === c.id).length;
-                return `<option value="${c.id}" ${selectedClassId === c.id ? "selected" : ""}>${md ? `[${md.code}] ` : ""}${c.name} - ${c.division} (${count})</option>`;
+                const stdOrder = getStandardSortOrder(c);
+                const prefix = stdOrder >= 1 && stdOrder <= 11 ? `${String(stdOrder).padStart(2, "0")} • ` : "";
+                return `<option value="${c.id}" ${selectedClassId === c.id ? "selected" : ""}>${prefix}${md ? `[${md.code}] ` : ""}${c.name} - ${c.division} (${count})</option>`;
               }).join("")}
             </select>
             <select onchange="window.__setStudentGenderFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
@@ -2286,6 +2299,7 @@ function getStandardSortOrder(item) {
       const madrasa = getScopedMadrasa();
       const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
       const orderedClasses = sortByStd1To11(classes);
+
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2349,7 +2363,7 @@ function getStandardSortOrder(item) {
 
     function renderAttendanceView() {
       const madrasa = getScopedMadrasa();
-      const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasa.id));
       const selectedClassId = (state.attendanceClassId && classes.some(c => c.id === state.attendanceClassId))
         ? state.attendanceClassId
         : (classes[0]?.id || "");
@@ -2492,7 +2506,7 @@ function getStandardSortOrder(item) {
 
     function renderMarksEntryView() {
       const madrasa = getScopedMadrasa();
-      const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasa.id));
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
@@ -2500,12 +2514,12 @@ function getStandardSortOrder(item) {
       const activeClassFilter = isAllClassesExam ? (state.marksClassFilter || "ALL") : (exam?.classId || "ALL");
 
       const eligibleStudents = exam
-        ? state.db.students.filter(s => {
+        ? sortByStd1To11(state.db.students.filter(s => {
             if (s.madrasaId !== madrasa.id) return false;
             if (!isAllClassesExam && exam.classId && s.classId !== exam.classId) return false;
             if (isAllClassesExam && activeClassFilter !== "ALL" && s.classId !== activeClassFilter) return false;
             return true;
-          })
+          }))
         : [];
 
       const activeClassObj = activeClassFilter !== "ALL" ? classes.find(c => c.id === activeClassFilter) : null;
@@ -2603,7 +2617,7 @@ function getStandardSortOrder(item) {
 
     function renderResultsView() {
       const madrasa = getScopedMadrasa();
-      const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasa.id));
       const exams = state.db.examinations.filter(e => e.madrasaId === madrasa.id);
       const selectedExamId = state.selectedExamId || (exams[0]?.id || "");
       const exam = exams.find(e => e.id === selectedExamId);
@@ -2625,7 +2639,10 @@ function getStandardSortOrder(item) {
           const rb = ranks[b.studentId];
           const na = typeof ra === "number" ? ra : 999999;
           const nb = typeof rb === "number" ? rb : 999999;
-          return na - nb;
+          if (na !== nb) return na - nb;
+          const sa = state.db.students.find(s => s.id === a.studentId);
+          const sb = state.db.students.find(s => s.id === b.studentId);
+          return getStandardSortOrder(sa) - getStandardSortOrder(sb);
         });
 
       const selectedPreviewStudentId = examMarks.some(m => m.studentId === state.previewStudentId)
@@ -2942,7 +2959,7 @@ function getStandardSortOrder(item) {
       if (ctx3 && typeof Chart !== "undefined") {
         const madrasa = getScopedMadrasa();
         if (madrasa) {
-          const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
+          const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasa.id));
           state.charts.classStudents = new Chart(ctx3, {
             type: "bar",
             data: {
@@ -3117,7 +3134,7 @@ function getStandardSortOrder(item) {
     window.__onStudentModalMadrasaChange = (madrasaId) => {
       const sel = document.getElementById("student-modal-class-select");
       if (!sel) return;
-      const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasaId));
       sel.innerHTML = classes.length
         ? classes.map(c => `<option value="${c.id}">${c.name} - ${c.division} (Hajar: ${c.totalHajar || 0})</option>`).join("")
         : `<option value="">-- No classes available --</option>`;
@@ -3127,7 +3144,7 @@ function getStandardSortOrder(item) {
       const st = studentId ? state.db.students.find(x => x.id === studentId) : null;
       const targetMadrasaId = st?.madrasaId || defaultMadrasaId || getScopedMadrasa()?.id || "";
       const isMaster = state.session?.role === "master_admin";
-      const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
+      const madrasaClasses = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === targetMadrasaId));
       const stGender = normalizeGenderValue(st?.gender);
 
       openModal(`
@@ -3358,11 +3375,22 @@ function getStandardSortOrder(item) {
         const findOrCreateClass = (clsName, divName = "A") => {
           const cleanName = String(clsName || "Class 1").trim();
           const cleanDiv = String(divName || "A").trim().toUpperCase() || "A";
+          const targetNum = getStandardSortOrder(cleanName);
+
           let found = state.db.classes.find(
             c => c.madrasaId === mId &&
                  c.name.trim().toLowerCase() === cleanName.toLowerCase() &&
                  c.division.trim().toUpperCase() === cleanDiv
           );
+
+          if (!found && targetNum >= 1 && targetNum <= 11) {
+            found = state.db.classes.find(
+              c => c.madrasaId === mId &&
+                   getStandardSortOrder(c) === targetNum &&
+                   c.division.trim().toUpperCase() === cleanDiv
+            );
+          }
+
           if (!found) {
             found = {
               id: "cls-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
@@ -3404,7 +3432,7 @@ function getStandardSortOrder(item) {
 
           const rowClassName = preset !== "FROM_FILE"
             ? preset
-            : String(lowerRow["class"] || lowerRow["standard"] || lowerRow["class name"] || "Class 1").trim();
+            : String(lowerRow["class"] || lowerRow["standard"] || lowerRow["std"] || lowerRow["class name"] || "Class 1").trim();
           const rowDivision = preset !== "FROM_FILE"
             ? "A"
             : String(lowerRow["division"] || lowerRow["div"] || "A").trim() || "A";
@@ -3519,7 +3547,7 @@ function getStandardSortOrder(item) {
       if (!Array.isArray(state.db.muallims)) state.db.muallims = [];
       const mu = muallimId ? state.db.muallims.find(x => x.id === muallimId) : null;
       const targetMadrasaId = mu?.madrasaId || madrasaId || getScopedMadrasa().id;
-      const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
+      const madrasaClasses = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === targetMadrasaId));
       const selectedClassIds = new Set(getMuallimAssignedClassIds(mu));
       const roles = ["Sadar Muallim", "Mudarris", "Muallim", "Muallima", "Senior Muallim", "Class Muallim", "Assistant Muallim", "Hifz Muallim"];
 
@@ -4010,7 +4038,7 @@ function getStandardSortOrder(item) {
 
     window.__openExamModal = (madrasaId, examId = null) => {
       const ex = examId ? state.db.examinations.find(e => e.id === examId) : null;
-      const classes = state.db.classes.filter(c => c.madrasaId === madrasaId);
+      const classes = sortByStd1To11(state.db.classes.filter(c => c.madrasaId === madrasaId));
       const initialClassId = ex ? (ex.classId || "ALL") : "ALL";
 
       openModal(`
@@ -4165,7 +4193,7 @@ function getStandardSortOrder(item) {
     };
 
     window.__exportStudentsCsv = (madrasaId) => {
-      const rows = state.db.students.filter(s => s.madrasaId === madrasaId).map(s => {
+      const rows = sortByStd1To11(state.db.students.filter(s => s.madrasaId === madrasaId)).map(s => {
         const cls = getClassForStudent(s);
         return {
           AdmissionNo: s.admissionNo,

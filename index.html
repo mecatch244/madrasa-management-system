@@ -254,7 +254,7 @@
     }
 
     function normalizeExcelDob(val) {
-      if (!val) return "";
+      if (val === undefined || val === null || val === "") return "";
       if (typeof val === "number" && typeof XLSX !== "undefined") {
         const parsed = XLSX.SSF?.parse_date_code?.(val);
         if (parsed && parsed.y && parsed.m && parsed.d) {
@@ -3333,7 +3333,7 @@
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Select Excel (.xlsx, .xls) or CSV File *</label>
               <input id="excel-student-file" type="file" accept=".xlsx,.xls,.csv" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm min-h-[42px] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-800 file:text-white file:font-semibold" />
-              <p class="text-[11px] text-slate-500 mt-1">Columns supported: <strong>Admission No</strong>, <strong>Full Name</strong>, <strong>DOB</strong>, <strong>Gender</strong> (Boy/Girl), <strong>Class</strong>, <strong>Division</strong>, <strong>Father Name</strong>, <strong>Phone</strong>, <strong>Hajar</strong>.</p>
+              <p class="text-[11px] text-slate-500 mt-1">Columns supported: <strong>Admission Number</strong> / <strong>Admission No</strong>, <strong>Student Name</strong> / <strong>Full Name</strong>, <strong>Date of Birth</strong> / <strong>DOB</strong>, <strong>Gender</strong> (Boy/Girl/Male/Female), <strong>Class</strong>, <strong>Division</strong>, <strong>Father's Name</strong>, <strong>Phone</strong>, <strong>Hajar</strong>.</p>
             </div>
 
             <div class="flex justify-end gap-2 pt-3">
@@ -3413,14 +3413,28 @@
         rawRows.forEach((row, idx) => {
           const lowerRow = {};
           Object.entries(row).forEach(([k, v]) => {
-            lowerRow[String(k).trim().toLowerCase()] = v;
+            const cleanKey = String(k || "").trim().toLowerCase().replace(/\s+/g, " ");
+            lowerRow[cleanKey] = v;
           });
 
-          const fullName = String(lowerRow["full name"] || lowerRow["name"] || lowerRow["student name"] || "").trim();
+          const fullName = String(
+            lowerRow["student name"] ||
+            lowerRow["full name"] ||
+            lowerRow["name"] ||
+            ""
+          ).trim();
           if (!fullName) return;
 
-          const admRaw = String(lowerRow["admission no"] || lowerRow["admission_no"] || lowerRow["adm no"] || lowerRow["admno"] || "").trim().toUpperCase();
-          const admissionNo = admRaw || `STU-${Date.now().toString().slice(-4)}-${idx + 1}`;
+          const admVal =
+            lowerRow["admission number"] ??
+            lowerRow["admission no"] ??
+            lowerRow["admission_no"] ??
+            lowerRow["adm no"] ??
+            lowerRow["adm. no"] ??
+            lowerRow["admno"] ??
+            "";
+          const admRaw = String(admVal).trim();
+          const admissionNo = admRaw ? admRaw.toUpperCase() : `STU-${Date.now().toString().slice(-4)}-${idx + 1}`;
 
           const exists = state.db.students.some(
             s => s.madrasaId === mId && s.admissionNo.trim().toUpperCase() === admissionNo
@@ -3447,9 +3461,9 @@
             admissionNo,
             fullName,
             gender,
-            dob: normalizeExcelDob(lowerRow["dob"] || lowerRow["date of birth"] || "2015-01-01"),
-            fatherName: String(lowerRow["father name"] || lowerRow["father's name"] || lowerRow["father"] || "").trim(),
-            motherName: String(lowerRow["mother name"] || lowerRow["mother's name"] || lowerRow["mother"] || "").trim(),
+            dob: normalizeExcelDob(lowerRow["date of birth"] ?? lowerRow["dob"] ?? "2015-01-01"),
+            fatherName: String(lowerRow["father's name"] ?? lowerRow["father name"] ?? lowerRow["father"] ?? "").trim(),
+            motherName: String(lowerRow["mother's name"] ?? lowerRow["mother name"] ?? lowerRow["mother"] ?? "").trim(),
             address: String(lowerRow["address"] || "").trim(),
             classId: clsObj.id,
             className: clsObj.name,

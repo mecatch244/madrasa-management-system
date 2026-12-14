@@ -751,6 +751,7 @@
       mobileNavOpen: false,
       publicResult: null,
       publicError: "",
+      studentClassFilter: "ALL",
       resultsClassFilter: "ALL",
       marksClassFilter: "ALL",
       charts: {}
@@ -1992,15 +1993,21 @@
     function renderStudentsView(isAllMadrasasMaster = false) {
       const mId = isAllMadrasasMaster ? (state.filterMadrasaId || "ALL") : getScopedMadrasa().id;
       const searchQ = (state.studentSearch || "").trim().toLowerCase();
+      const availableClasses = state.db.classes.filter(c => mId === "ALL" ? true : c.madrasaId === mId);
+      const selectedClassId = (state.studentClassFilter && (state.studentClassFilter === "ALL" || availableClasses.some(c => c.id === state.studentClassFilter)))
+        ? state.studentClassFilter
+        : "ALL";
 
       const filteredStudents = state.db.students.filter(s => {
         const matchesMadrasa = mId === "ALL" ? true : s.madrasaId === mId;
+        const stuCls = getClassForStudent(s);
+        const matchesClass = selectedClassId === "ALL" ? true : ((stuCls?.id || s.classId) === selectedClassId);
         const matchesQuery = !searchQ ||
           s.fullName.toLowerCase().includes(searchQ) ||
           s.admissionNo.toLowerCase().includes(searchQ) ||
           (s.fatherName || "").toLowerCase().includes(searchQ) ||
           (s.className || "").toLowerCase().includes(searchQ);
-        return matchesMadrasa && matchesQuery;
+        return matchesMadrasa && matchesClass && matchesQuery;
       });
 
       return `
@@ -2008,7 +2015,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${isAllMadrasasMaster ? t("allStudents") : t("students")}</h1>
-              <p class="text-sm text-slate-500">Manage student profiles, unique admission numbers per Madrasa, DOB, class assignment, and Student Hajar.</p>
+              <p class="text-sm text-slate-500">Manage student profiles, filter by class, unique admission numbers per Madrasa, DOB, and Student Hajar.</p>
             </div>
             <button onclick="window.__openStudentModal(null, '${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
           </div>
@@ -2020,6 +2027,14 @@
                 ${state.db.madrasas.map(m => `<option value="${m.id}" ${mId === m.id ? "selected" : ""}>${m.name}</option>`).join("")}
               </select>
             ` : ""}
+            <select onchange="window.__setStudentClassFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+              <option value="ALL" ${selectedClassId === "ALL" ? "selected" : ""}>All Classes (${state.db.students.filter(s => mId === "ALL" ? true : s.madrasaId === mId).length})</option>
+              ${availableClasses.map(c => {
+                const md = isAllMadrasasMaster ? state.db.madrasas.find(x => x.id === c.madrasaId) : null;
+                const count = state.db.students.filter(s => (getClassForStudent(s)?.id || s.classId) === c.id).length;
+                return `<option value="${c.id}" ${selectedClassId === c.id ? "selected" : ""}>${md ? `[${md.code}] ` : ""}${c.name} - ${c.division} (${count})</option>`;
+              }).join("")}
+            </select>
             <input type="text" value="${state.studentSearch || ""}" oninput="window.__setStudentSearch(this.value)" placeholder="Search by name, admission no, father's name, class..." class="w-full sm:flex-1 sm:min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
 
@@ -2194,14 +2209,14 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${t("classes")}</h1>
-              <p class="text-sm text-slate-500">Each class has its own separate <strong>Total Hajar</strong> and <strong>Subjects</strong> list.</p>
+              <p class="text-sm text-slate-500">Each class has its own separate <strong>Total Hajar</strong>, <strong>Subjects</strong> list, and student roster.</p>
             </div>
             <button onclick="window.__openClassModal('${madrasa.id}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ Add Class / Division</button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${classes.length ? classes.map(c => {
-              const cStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && s.classId === c.id);
+              const cStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && (getClassForStudent(s)?.id || s.classId) === c.id);
               const cSubjects = orderSubjectsInCurriculumOrder(c.subjects || []);
               return `
                 <div class="glass-card rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
@@ -2210,7 +2225,9 @@
                       <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">${c.academicYear}</span>
                       <div class="flex items-center gap-2">
                         <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900 text-xs font-bold">Total Hajar: ${c.totalHajar || 0}</span>
-                        <span class="text-xs font-bold text-slate-600">${cStudents.length} Students</span>
+                        <button type="button" onclick="window.__openClassStudentsModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-emerald-900 border border-slate-200 text-xs font-bold cursor-pointer">
+                          👥 ${cStudents.length} Students
+                        </button>
                       </div>
                     </div>
                     <h3 class="text-lg font-bold text-slate-900 mt-2">${c.name} — Division ${c.division}</h3>
@@ -2230,9 +2247,15 @@
                       ` : `<p class="text-xs text-slate-400 italic">No subjects added yet. Click Edit to add subjects.</p>`}
                     </div>
                   </div>
-                  <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button onclick="window.__openClassModal('${madrasa.id}', '${c.id}')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold hover:bg-emerald-900 inline-flex items-center cursor-pointer">Edit Subjects & Hajar</button>
-                    <button onclick="window.__deleteClass('${c.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 inline-flex items-center cursor-pointer">Delete</button>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="window.__openClassStudentsModal('${c.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 text-indigo-900 text-xs font-bold hover:bg-indigo-100 inline-flex items-center gap-1.5 cursor-pointer">
+                      <span>👥</span>
+                      <span>View Students (${cStudents.length})</span>
+                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button onclick="window.__openClassModal('${madrasa.id}', '${c.id}')" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold hover:bg-emerald-900 inline-flex items-center cursor-pointer">Edit Subjects & Hajar</button>
+                      <button onclick="window.__deleteClass('${c.id}')" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 inline-flex items-center cursor-pointer">Delete</button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -3158,6 +3181,71 @@
       render();
     };
 
+    window.__openClassStudentsModal = (classId) => {
+      const cls = state.db.classes.find(c => c.id === classId);
+      if (!cls) return;
+      const clsStudents = state.db.students
+        .filter(s => s.madrasaId === cls.madrasaId && (getClassForStudent(s)?.id || s.classId) === cls.id)
+        .slice()
+        .sort((a, b) => (a.admissionNo || "").localeCompare(b.admissionNo || ""));
+      const totalHajar = Number(cls.totalHajar) || 0;
+
+      openModal(`
+        <div class="p-4 sm:p-6">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
+            <div>
+              <div class="text-xs font-bold text-emerald-800">${cls.academicYear} • Class Roster</div>
+              <h3 class="text-lg font-bold text-slate-900 mt-0.5">${cls.name} — Division ${cls.division}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Class Muallim: <strong class="text-slate-700">${cls.muallimName || "Assigned"}</strong> • Total Students: <strong>${clsStudents.length}</strong></p>
+            </div>
+            <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
+          </div>
+
+          <div class="mt-4">
+            ${clsStudents.length ? `
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full min-w-[500px] text-left text-xs sm:text-sm">
+                  <thead class="bg-slate-900 text-white">
+                    <tr>
+                      <th class="py-2.5 px-3 whitespace-nowrap">#</th>
+                      <th class="py-2.5 px-3 whitespace-nowrap">Adm. No</th>
+                      <th class="py-2.5 px-3 whitespace-nowrap">Student Name</th>
+                      <th class="py-2.5 px-3 whitespace-nowrap">Father's Name</th>
+                      <th class="py-2.5 px-3 text-center whitespace-nowrap">Hajar</th>
+                      <th class="py-2.5 px-3 text-center whitespace-nowrap">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${clsStudents.map((st, idx) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 text-slate-500 font-semibold whitespace-nowrap">${idx + 1}</td>
+                        <td class="py-2 px-3 font-mono font-bold text-emerald-800 whitespace-nowrap">${st.admissionNo}</td>
+                        <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${st.fullName}</td>
+                        <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${st.fatherName || "-"}</td>
+                        <td class="py-2 px-3 text-center font-semibold text-indigo-800 whitespace-nowrap">${st.studentHajar ?? 0} / ${totalHajar}</td>
+                        <td class="py-2 px-3 text-center whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${st.status}</span>
+                        </td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-slate-200">
+                No students assigned to ${cls.name} - ${cls.division} yet.
+              </div>
+            `}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-4 mt-4 border-t border-slate-100">
+            <button type="button" onclick="closeModal(); window.__openStudentModal(null, '${cls.madrasaId}')" class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">+ ${t("addStudent")}</button>
+            <button type="button" onclick="closeModal()" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Close</button>
+          </div>
+        </div>
+      `);
+    };
+
     window.__openMuallimModal = (madrasaId, muallimId = null) => {
       if (!Array.isArray(state.db.muallims)) state.db.muallims = [];
       const mu = muallimId ? state.db.muallims.find(x => x.id === muallimId) : null;
@@ -3918,17 +4006,20 @@
     };
     window.__enterMadrasaWorkspace = (madrasaId) => {
       state.activeMadrasaContext = madrasaId;
+      state.studentClassFilter = "ALL";
       state.route = "dashboard";
       state.mobileNavOpen = false;
       render();
     };
     window.__exitMadrasaWorkspace = () => {
       state.activeMadrasaContext = null;
+      state.studentClassFilter = "ALL";
       state.route = "dashboard";
       state.mobileNavOpen = false;
       render();
     };
-    window.__setStudentFilterMadrasa = (val) => { state.filterMadrasaId = val; render(); };
+    window.__setStudentFilterMadrasa = (val) => { state.filterMadrasaId = val; state.studentClassFilter = "ALL"; render(); };
+    window.__setStudentClassFilter = (val) => { state.studentClassFilter = val; render(); };
     window.__setStudentSearch = (val) => { state.studentSearch = val; render(); };
     window.__setMuallimSearch = (val) => { state.muallimSearch = val; render(); };
     window.__setMuallimStatusFilter = (val) => { state.muallimStatusFilter = val; render(); };

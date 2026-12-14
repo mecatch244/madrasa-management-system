@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -132,7 +133,6 @@
       return `<img src="${safeUrl}" alt="${code}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.parentElement.textContent='${code}';" />`;
     }
 
-    // Strictly ordered: Quran -> Hifz -> Fiqh -> Aqeedah, followed by remaining Arabic subjects
     const MASTER_SUBJECTS = [
       { key: "quran", ar: "القرآن", maxMarks: 100, passMarks: 35 },
       { key: "hifz", ar: "الحفظ", maxMarks: 100, passMarks: 35 },
@@ -213,6 +213,29 @@
         const ib = kb && SUBJECT_ORDER_INDEX.has(kb) ? SUBJECT_ORDER_INDEX.get(kb) : 999;
         return ia - ib;
       });
+    }
+
+    function normalizeGenderValue(val) {
+      const v = String(val || "").trim().toLowerCase();
+      if (["girl", "girls", "f", "female", "penn", "പെൺകുട്ടി"].includes(v)) return "Girl";
+      return "Boy";
+    }
+
+    function normalizeExcelDob(val) {
+      if (!val) return "";
+      if (typeof val === "number" && typeof XLSX !== "undefined") {
+        const parsed = XLSX.SSF?.parse_date_code?.(val);
+        if (parsed && parsed.y && parsed.m && parsed.d) {
+          return `${String(parsed.y).padStart(4, "0")}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+        }
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toISOString().slice(0, 10);
+      }
+      return s;
     }
 
     const I18N = {
@@ -508,6 +531,7 @@
             madrasaId: "madrasa_1",
             admissionNo: "IHSM-101",
             fullName: "Muhammad Sinan K.",
+            gender: "Boy",
             dob: "2014-05-12",
             fatherName: "Abdul Kareem K.",
             motherName: "Fathima Zuhra",
@@ -527,6 +551,7 @@
             madrasaId: "madrasa_1",
             admissionNo: "IHSM-102",
             fullName: "Amina Shirin P.",
+            gender: "Girl",
             dob: "2014-08-21",
             fatherName: "Mohammedali P.",
             motherName: "Ramlath Beevi",
@@ -546,6 +571,7 @@
             madrasaId: "madrasa_1",
             admissionNo: "IHSM-103",
             fullName: "Muhammed Riyas T.",
+            gender: "Boy",
             dob: "2012-03-19",
             fatherName: "Abdulla T.",
             motherName: "Maimuna",
@@ -565,6 +591,7 @@
             madrasaId: "madrasa_2",
             admissionNo: "RSM-201",
             fullName: "Fathima Nida C.",
+            gender: "Girl",
             dob: "2014-11-04",
             fatherName: "Hamsa C.",
             motherName: "Sajida",
@@ -584,6 +611,7 @@
             madrasaId: "madrasa_2",
             admissionNo: "RSM-202",
             fullName: "Abdul Hadi M.",
+            gender: "Boy",
             dob: "2011-07-15",
             fatherName: "Muhammed Basheer M.",
             motherName: "Khadija",
@@ -603,6 +631,7 @@
             madrasaId: "madrasa_2",
             admissionNo: "RSM-203",
             fullName: "Zainab Fida K.",
+            gender: "Girl",
             dob: "2011-12-28",
             fatherName: "Ashraf K.",
             motherName: "Ayisha",
@@ -704,6 +733,9 @@
           if (detected) m.logoUrl = detected;
         }
       });
+      dbObj.students.forEach(s => {
+        s.gender = normalizeGenderValue(s.gender);
+      });
       dbObj.muallims.forEach(mu => {
         if (!Array.isArray(mu.assignedClassIds)) {
           mu.assignedClassIds = mu.assignedClassId ? [mu.assignedClassId] : [];
@@ -752,6 +784,7 @@
       publicResult: null,
       publicError: "",
       studentClassFilter: "ALL",
+      studentGenderFilter: "ALL",
       resultsClassFilter: "ALL",
       marksClassFilter: "ALL",
       charts: {}
@@ -1997,27 +2030,36 @@
       const selectedClassId = (state.studentClassFilter && (state.studentClassFilter === "ALL" || availableClasses.some(c => c.id === state.studentClassFilter)))
         ? state.studentClassFilter
         : "ALL";
+      const selectedGender = state.studentGenderFilter || "ALL";
 
-      const filteredStudents = state.db.students.filter(s => {
-        const matchesMadrasa = mId === "ALL" ? true : s.madrasaId === mId;
+      const baseMadrasaStudents = state.db.students.filter(s => mId === "ALL" ? true : s.madrasaId === mId);
+      const filteredStudents = baseMadrasaStudents.filter(s => {
         const stuCls = getClassForStudent(s);
         const matchesClass = selectedClassId === "ALL" ? true : ((stuCls?.id || s.classId) === selectedClassId);
+        const matchesGender = selectedGender === "ALL" ? true : (normalizeGenderValue(s.gender) === selectedGender);
         const matchesQuery = !searchQ ||
           s.fullName.toLowerCase().includes(searchQ) ||
           s.admissionNo.toLowerCase().includes(searchQ) ||
+          normalizeGenderValue(s.gender).toLowerCase().includes(searchQ) ||
           (s.fatherName || "").toLowerCase().includes(searchQ) ||
           (s.className || "").toLowerCase().includes(searchQ);
-        return matchesMadrasa && matchesClass && matchesQuery;
+        return matchesClass && matchesGender && matchesQuery;
       });
+
+      const boysCount = baseMadrasaStudents.filter(s => normalizeGenderValue(s.gender) === "Boy").length;
+      const girlsCount = baseMadrasaStudents.filter(s => normalizeGenderValue(s.gender) === "Girl").length;
 
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 class="text-2xl font-bold text-slate-900">${isAllMadrasasMaster ? t("allStudents") : t("students")}</h1>
-              <p class="text-sm text-slate-500">Manage student profiles, filter by class, unique admission numbers per Madrasa, DOB, and Student Hajar.</p>
+              <p class="text-sm text-slate-500">Manage student profiles, filter by class & Boy/Girl category, or import from Excel/CSV (Class 1 – Class 6).</p>
             </div>
-            <button onclick="window.__openStudentModal(null, '${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="window.__openImportStudentsModal('${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-700 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs sm:text-sm inline-flex items-center cursor-pointer">📥 Import Excel / CSV</button>
+              <button onclick="window.__openStudentModal(null, '${mId === "ALL" ? state.db.madrasas[0]?.id : mId}')" class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow inline-flex items-center cursor-pointer">+ ${t("addStudent")}</button>
+            </div>
           </div>
 
           <div class="glass-card rounded-xl p-3.5 sm:p-4 border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
@@ -2028,12 +2070,17 @@
               </select>
             ` : ""}
             <select onchange="window.__setStudentClassFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
-              <option value="ALL" ${selectedClassId === "ALL" ? "selected" : ""}>All Classes (${state.db.students.filter(s => mId === "ALL" ? true : s.madrasaId === mId).length})</option>
+              <option value="ALL" ${selectedClassId === "ALL" ? "selected" : ""}>All Classes (${baseMadrasaStudents.length})</option>
               ${availableClasses.map(c => {
                 const md = isAllMadrasasMaster ? state.db.madrasas.find(x => x.id === c.madrasaId) : null;
                 const count = state.db.students.filter(s => (getClassForStudent(s)?.id || s.classId) === c.id).length;
                 return `<option value="${c.id}" ${selectedClassId === c.id ? "selected" : ""}>${md ? `[${md.code}] ` : ""}${c.name} - ${c.division} (${count})</option>`;
               }).join("")}
+            </select>
+            <select onchange="window.__setStudentGenderFilter(this.value)" class="w-full sm:w-auto rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+              <option value="ALL" ${selectedGender === "ALL" ? "selected" : ""}>All Gender (${baseMadrasaStudents.length})</option>
+              <option value="Boy" ${selectedGender === "Boy" ? "selected" : ""}>Boys (${boysCount})</option>
+              <option value="Girl" ${selectedGender === "Girl" ? "selected" : ""}>Girls (${girlsCount})</option>
             </select>
             <input type="text" value="${state.studentSearch || ""}" oninput="window.__setStudentSearch(this.value)" placeholder="Search by name, admission no, father's name, class..." class="w-full sm:flex-1 sm:min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base sm:text-sm min-h-[42px] outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
@@ -2041,13 +2088,14 @@
           <div class="glass-card rounded-xl border border-slate-200 overflow-hidden">
             <div class="sm:hidden px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">← Swipe table horizontally →</div>
             <div class="overflow-x-auto table-scroll-wrap">
-              <table class="w-full min-w-[720px] text-left text-xs sm:text-sm">
+              <table class="w-full min-w-[740px] text-left text-xs sm:text-sm">
                 <thead class="bg-slate-900 text-white">
                   <tr>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Photo</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Adm. No</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Student Name</th>
                     ${isAllMadrasasMaster ? `<th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Madrasa</th>` : ""}
+                    <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Category</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Class / Div</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Hajar (Student / Class)</th>
                     <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 whitespace-nowrap">Status</th>
@@ -2059,12 +2107,13 @@
                     const md = state.db.madrasas.find(x => x.id === s.madrasaId);
                     const cls = getClassForStudent(s);
                     const clsTotalHajar = Number(cls?.totalHajar) || 0;
+                    const gVal = normalizeGenderValue(s.gender);
                     return `
                       <tr class="hover:bg-slate-50">
                         <td class="py-2.5 px-2.5 sm:px-4">
                           ${s.photo
                             ? `<img src="${s.photo}" alt="${s.fullName}" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border border-slate-300" />`
-                            : `<div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xs">${s.fullName.slice(0,2).toUpperCase()}</div>`
+                            : `<div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full ${gVal === "Girl" ? "bg-pink-100 text-pink-800" : "bg-emerald-100 text-emerald-800"} font-bold flex items-center justify-center text-xs">${s.fullName.slice(0,2).toUpperCase()}</div>`
                           }
                         </td>
                         <td class="py-2.5 px-2.5 sm:px-4 font-bold text-emerald-800 whitespace-nowrap">${s.admissionNo}</td>
@@ -2073,6 +2122,9 @@
                           <div class="text-xs text-slate-500">DOB: ${s.dob} • ${s.fatherName || "-"}</div>
                         </td>
                         ${isAllMadrasasMaster ? `<td class="py-2.5 px-2.5 sm:px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${md?.name || s.madrasaId}</td>` : ""}
+                        <td class="py-2.5 px-2.5 sm:px-4 whitespace-nowrap">
+                          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${gVal === "Girl" ? "bg-pink-100 text-pink-800" : "bg-sky-100 text-sky-800"}">${gVal}</span>
+                        </td>
                         <td class="py-2.5 px-2.5 sm:px-4 font-medium whitespace-nowrap">${s.className} - ${s.division}</td>
                         <td class="py-2.5 px-2.5 sm:px-4 font-bold text-indigo-800 whitespace-nowrap">${s.studentHajar ?? 0} <span class="text-xs font-semibold text-slate-400">/ ${clsTotalHajar}</span></td>
                         <td class="py-2.5 px-2.5 sm:px-4 whitespace-nowrap">
@@ -2085,7 +2137,7 @@
                       </tr>
                     `;
                   }).join("") : `
-                    <tr><td colspan="8" class="py-8 text-center text-slate-500">No student records found.</td></tr>
+                    <tr><td colspan="9" class="py-8 text-center text-slate-500">No student records found.</td></tr>
                   `}
                 </tbody>
               </table>
@@ -3046,6 +3098,7 @@
       const targetMadrasaId = st?.madrasaId || defaultMadrasaId || getScopedMadrasa()?.id || "";
       const isMaster = state.session?.role === "master_admin";
       const madrasaClasses = state.db.classes.filter(c => c.madrasaId === targetMadrasaId);
+      const stGender = normalizeGenderValue(st?.gender);
 
       openModal(`
         <div class="p-4 sm:p-6">
@@ -3063,14 +3116,21 @@
               </div>
             ` : `<input type="hidden" name="madrasaId" value="${targetMadrasaId}" />`}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Student Full Name *</label>
                 <input name="fullName" required value="${st?.fullName || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa Admission No (Unique per Madrasa) *</label>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa Admission No *</label>
                 <input name="admissionNo" required value="${st?.admissionNo || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] uppercase font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Gender (Boy / Girl) *</label>
+                <select name="gender" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="Boy" ${stGender === "Boy" ? "selected" : ""}>Boy</option>
+                  <option value="Girl" ${stGender === "Girl" ? "selected" : ""}>Girl</option>
+                </select>
               </div>
             </div>
 
@@ -3138,6 +3198,7 @@
         const fd = new FormData(e.target);
         const obj = Object.fromEntries(fd.entries());
         obj.admissionNo = obj.admissionNo.trim().toUpperCase();
+        obj.gender = normalizeGenderValue(obj.gender);
         obj.studentHajar = Number(obj.studentHajar) || 0;
 
         const duplicate = state.db.students.find(
@@ -3181,6 +3242,177 @@
       render();
     };
 
+    window.__openImportStudentsModal = (defaultMadrasaId = null) => {
+      const targetMadrasaId = defaultMadrasaId || getScopedMadrasa()?.id || state.db.madrasas[0]?.id || "";
+      const isMaster = state.session?.role === "master_admin";
+      const presets1To6 = ["Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Class 6"];
+
+      openModal(`
+        <div class="p-4 sm:p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Import Students from Excel / CSV</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Add students into Class 1 to Class 6 with Boy / Girl category.</p>
+            </div>
+            <button onclick="closeModal()" class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 font-bold text-lg cursor-pointer">✕</button>
+          </div>
+          <form id="import-students-form" class="mt-4 space-y-3 text-sm">
+            ${isMaster ? `
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Madrasa *</label>
+                <select name="madrasaId" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  ${state.db.madrasas.map(m => `<option value="${m.id}" ${m.id === targetMadrasaId ? "selected" : ""}>${m.name}</option>`).join("")}
+                </select>
+              </div>
+            ` : `<input type="hidden" name="madrasaId" value="${targetMadrasaId}" />`}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Target Class (Class 1 – Class 6)</label>
+                <select name="targetClassPreset" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="FROM_FILE">Auto-match from File (Class / Standard)</option>
+                  ${presets1To6.map(cName => `<option value="${cName}">${cName} - A</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Default Category (if not in file)</label>
+                <select name="defaultGender" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px] font-semibold">
+                  <option value="Boy">Boy</option>
+                  <option value="Girl">Girl</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Select Excel (.xlsx, .xls) or CSV File *</label>
+              <input id="excel-student-file" type="file" accept=".xlsx,.xls,.csv" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs sm:text-sm min-h-[42px] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-800 file:text-white file:font-semibold" />
+              <p class="text-[11px] text-slate-500 mt-1">Columns supported: <strong>Admission No</strong>, <strong>Full Name</strong>, <strong>DOB</strong>, <strong>Gender</strong> (Boy/Girl), <strong>Class</strong>, <strong>Division</strong>, <strong>Father Name</strong>, <strong>Phone</strong>, <strong>Hajar</strong>.</p>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3">
+              <button type="button" onclick="closeModal()" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">${t("cancel")}</button>
+              <button type="submit" class="min-h-[40px] px-5 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold cursor-pointer">Import Students</button>
+            </div>
+          </form>
+        </div>
+      `);
+
+      document.getElementById("import-students-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById("excel-student-file");
+        const file = fileInput?.files?.[0];
+        if (!file) {
+          showToast("Please select an Excel or CSV file.", "error");
+          return;
+        }
+        if (typeof XLSX === "undefined") {
+          showToast("Excel parser library not loaded. Check internet connection.", "error");
+          return;
+        }
+
+        const fd = new FormData(e.target);
+        const mId = String(fd.get("madrasaId") || targetMadrasaId);
+        const preset = String(fd.get("targetClassPreset") || "FROM_FILE");
+        const defaultGender = normalizeGenderValue(fd.get("defaultGender") || "Boy");
+
+        const buf = await file.arrayBuffer();
+        const workbook = XLSX.read(buf, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+        if (!rawRows.length) {
+          showToast("No rows found in the uploaded file.", "error");
+          return;
+        }
+
+        const findOrCreateClass = (clsName, divName = "A") => {
+          const cleanName = String(clsName || "Class 1").trim();
+          const cleanDiv = String(divName || "A").trim().toUpperCase() || "A";
+          let found = state.db.classes.find(
+            c => c.madrasaId === mId &&
+                 c.name.trim().toLowerCase() === cleanName.toLowerCase() &&
+                 c.division.trim().toUpperCase() === cleanDiv
+          );
+          if (!found) {
+            found = {
+              id: "cls-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+              madrasaId: mId,
+              name: cleanName,
+              division: cleanDiv,
+              muallimName: "",
+              academicYear: state.db.academicYears.find(y => y.isCurrent)?.name || "2025-2026",
+              totalHajar: 100,
+              subjects: []
+            };
+            state.db.classes.push(found);
+          }
+          return found;
+        };
+
+        let addedCount = 0;
+        let skippedDupCount = 0;
+
+        rawRows.forEach((row, idx) => {
+          const lowerRow = {};
+          Object.entries(row).forEach(([k, v]) => {
+            lowerRow[String(k).trim().toLowerCase()] = v;
+          });
+
+          const fullName = String(lowerRow["full name"] || lowerRow["name"] || lowerRow["student name"] || "").trim();
+          if (!fullName) return;
+
+          const admRaw = String(lowerRow["admission no"] || lowerRow["admission_no"] || lowerRow["adm no"] || lowerRow["admno"] || "").trim().toUpperCase();
+          const admissionNo = admRaw || `STU-${Date.now().toString().slice(-4)}-${idx + 1}`;
+
+          const exists = state.db.students.some(
+            s => s.madrasaId === mId && s.admissionNo.trim().toUpperCase() === admissionNo
+          );
+          if (exists) {
+            skippedDupCount++;
+            return;
+          }
+
+          const rowClassName = preset !== "FROM_FILE"
+            ? preset
+            : String(lowerRow["class"] || lowerRow["standard"] || lowerRow["class name"] || "Class 1").trim();
+          const rowDivision = preset !== "FROM_FILE"
+            ? "A"
+            : String(lowerRow["division"] || lowerRow["div"] || "A").trim() || "A";
+          const clsObj = findOrCreateClass(rowClassName, rowDivision);
+
+          const rawGender = lowerRow["gender"] || lowerRow["sex"] || lowerRow["category"] || defaultGender;
+          const gender = normalizeGenderValue(rawGender);
+
+          state.db.students.push({
+            id: "stu-" + Date.now() + "-" + idx,
+            madrasaId: mId,
+            admissionNo,
+            fullName,
+            gender,
+            dob: normalizeExcelDob(lowerRow["dob"] || lowerRow["date of birth"] || "2015-01-01"),
+            fatherName: String(lowerRow["father name"] || lowerRow["father's name"] || lowerRow["father"] || "").trim(),
+            motherName: String(lowerRow["mother name"] || lowerRow["mother's name"] || lowerRow["mother"] || "").trim(),
+            address: String(lowerRow["address"] || "").trim(),
+            classId: clsObj.id,
+            className: clsObj.name,
+            division: clsObj.division,
+            phone: String(lowerRow["phone"] || lowerRow["mobile"] || "").trim(),
+            admissionDate: new Date().toISOString().slice(0, 10),
+            academicYear: state.db.academicYears.find(y => y.isCurrent)?.name || "2025-2026",
+            studentHajar: Math.max(0, Number(lowerRow["hajar"] || lowerRow["student hajar"] || 0) || 0),
+            status: "Active",
+            photo: ""
+          });
+          addedCount++;
+        });
+
+        commitDB(true);
+        closeModal();
+        showToast(`Imported ${addedCount} students${skippedDupCount ? ` (${skippedDupCount} duplicates skipped)` : ""}!`);
+        render();
+      });
+    };
+
     window.__openClassStudentsModal = (classId) => {
       const cls = state.db.classes.find(c => c.id === classId);
       if (!cls) return;
@@ -3204,30 +3436,37 @@
           <div class="mt-4">
             ${clsStudents.length ? `
               <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                <table class="w-full min-w-[500px] text-left text-xs sm:text-sm">
+                <table class="w-full min-w-[540px] text-left text-xs sm:text-sm">
                   <thead class="bg-slate-900 text-white">
                     <tr>
                       <th class="py-2.5 px-3 whitespace-nowrap">#</th>
                       <th class="py-2.5 px-3 whitespace-nowrap">Adm. No</th>
                       <th class="py-2.5 px-3 whitespace-nowrap">Student Name</th>
+                      <th class="py-2.5 px-3 whitespace-nowrap">Category</th>
                       <th class="py-2.5 px-3 whitespace-nowrap">Father's Name</th>
                       <th class="py-2.5 px-3 text-center whitespace-nowrap">Hajar</th>
                       <th class="py-2.5 px-3 text-center whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
-                    ${clsStudents.map((st, idx) => `
-                      <tr class="hover:bg-slate-50">
-                        <td class="py-2 px-3 text-slate-500 font-semibold whitespace-nowrap">${idx + 1}</td>
-                        <td class="py-2 px-3 font-mono font-bold text-emerald-800 whitespace-nowrap">${st.admissionNo}</td>
-                        <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${st.fullName}</td>
-                        <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${st.fatherName || "-"}</td>
-                        <td class="py-2 px-3 text-center font-semibold text-indigo-800 whitespace-nowrap">${st.studentHajar ?? 0} / ${totalHajar}</td>
-                        <td class="py-2 px-3 text-center whitespace-nowrap">
-                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${st.status}</span>
-                        </td>
-                      </tr>
-                    `).join("")}
+                    ${clsStudents.map((st, idx) => {
+                      const gVal = normalizeGenderValue(st.gender);
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="py-2 px-3 text-slate-500 font-semibold whitespace-nowrap">${idx + 1}</td>
+                          <td class="py-2 px-3 font-mono font-bold text-emerald-800 whitespace-nowrap">${st.admissionNo}</td>
+                          <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${st.fullName}</td>
+                          <td class="py-2 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${gVal === "Girl" ? "bg-pink-100 text-pink-800" : "bg-sky-100 text-sky-800"}">${gVal}</span>
+                          </td>
+                          <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${st.fatherName || "-"}</td>
+                          <td class="py-2 px-3 text-center font-semibold text-indigo-800 whitespace-nowrap">${st.studentHajar ?? 0} / ${totalHajar}</td>
+                          <td class="py-2 px-3 text-center whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"}">${st.status}</span>
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
                   </tbody>
                 </table>
               </div>
@@ -3901,6 +4140,7 @@
         return {
           AdmissionNo: s.admissionNo,
           FullName: s.fullName,
+          Gender: normalizeGenderValue(s.gender),
           DOB: s.dob,
           Class: s.className,
           Division: s.division,
@@ -3922,6 +4162,7 @@
           Exam: ex?.name || "",
           AdmissionNo: st?.admissionNo || "",
           StudentName: st?.fullName || "",
+          Gender: st ? normalizeGenderValue(st.gender) : "",
           Class: st ? `${st.className} - ${st.division}` : "",
           TotalObtained: calc.totalObtained,
           MaxMarks: calc.maxMarks,
@@ -4007,6 +4248,7 @@
     window.__enterMadrasaWorkspace = (madrasaId) => {
       state.activeMadrasaContext = madrasaId;
       state.studentClassFilter = "ALL";
+      state.studentGenderFilter = "ALL";
       state.route = "dashboard";
       state.mobileNavOpen = false;
       render();
@@ -4014,12 +4256,14 @@
     window.__exitMadrasaWorkspace = () => {
       state.activeMadrasaContext = null;
       state.studentClassFilter = "ALL";
+      state.studentGenderFilter = "ALL";
       state.route = "dashboard";
       state.mobileNavOpen = false;
       render();
     };
     window.__setStudentFilterMadrasa = (val) => { state.filterMadrasaId = val; state.studentClassFilter = "ALL"; render(); };
     window.__setStudentClassFilter = (val) => { state.studentClassFilter = val; render(); };
+    window.__setStudentGenderFilter = (val) => { state.studentGenderFilter = val; render(); };
     window.__setStudentSearch = (val) => { state.studentSearch = val; render(); };
     window.__setMuallimSearch = (val) => { state.muallimSearch = val; render(); };
     window.__setMuallimStatusFilter = (val) => { state.muallimStatusFilter = val; render(); };

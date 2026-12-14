@@ -214,7 +214,37 @@
         return ia - ib;
       });
     }
+function getStandardSortOrder(item) {
+      const raw = typeof item === "string"
+        ? item
+        : `${item?.className || item?.name || ""} ${item?.division || ""}`;
+      const s = String(raw || "").trim().toLowerCase();
+      if (!s) return 999;
 
+      const numMatch = s.match(/\b(11|10|[1-9])\b/);
+      if (numMatch) {
+        const n = Number(numMatch[1]);
+        if (n >= 1 && n <= 11) return n;
+      }
+
+      if (/\+1\b|plus\s*one/.test(s)) return 11;
+      return 500;
+    }
+
+    function sortByStd1To11(items = []) {
+      return [...items].sort((a, b) => {
+        const oa = getStandardSortOrder(a);
+        const ob = getStandardSortOrder(b);
+        if (oa !== ob) return oa - ob;
+
+        const da = String(a?.division || "").localeCompare(String(b?.division || ""));
+        if (da !== 0) return da;
+
+        return String(a?.admissionNo || a?.fullName || a?.name || "").localeCompare(
+          String(b?.admissionNo || b?.fullName || b?.name || "")
+        );
+      });
+    }
     function normalizeGenderValue(val) {
       const v = String(val || "").trim().toLowerCase();
       if (["girl", "girls", "f", "female", "penn", "പെൺകുട്ടി"].includes(v)) return "Girl";
@@ -2045,7 +2075,7 @@
           (s.className || "").toLowerCase().includes(searchQ);
         return matchesClass && matchesGender && matchesQuery;
       });
-
+      const sortedStudents = sortByStd1To11(filteredStudents);
       const boysCount = baseMadrasaStudents.filter(s => normalizeGenderValue(s.gender) === "Boy").length;
       const girlsCount = baseMadrasaStudents.filter(s => normalizeGenderValue(s.gender) === "Girl").length;
 
@@ -2103,7 +2133,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${filteredStudents.length ? filteredStudents.map(s => {
+                  ${sortedStudents.length ? sortedStudents.map(s => {
                     const md = state.db.madrasas.find(x => x.id === s.madrasaId);
                     const cls = getClassForStudent(s);
                     const clsTotalHajar = Number(cls?.totalHajar) || 0;
@@ -2255,7 +2285,7 @@
     function renderClassesView() {
       const madrasa = getScopedMadrasa();
       const classes = state.db.classes.filter(c => c.madrasaId === madrasa.id);
-
+      const orderedClasses = sortByStd1To11(classes);
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2267,7 +2297,7 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${classes.length ? classes.map(c => {
+            ${orderedClasses.length ? orderedClasses.map(c => {
               const cStudents = state.db.students.filter(s => s.madrasaId === madrasa.id && (getClassForStudent(s)?.id || s.classId) === c.id);
               const cSubjects = orderSubjectsInCurriculumOrder(c.subjects || []);
               return `

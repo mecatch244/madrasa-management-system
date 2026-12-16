@@ -334,29 +334,54 @@
       return "Boy";
     }
 
+    function formatDobDisplay(val) {
+      if (val === undefined || val === null || val === "") return "";
+      const s = String(val).trim();
+      if (!s) return "";
+      const ymd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (ymd) {
+        return `${ymd[3].padStart(2, "0")}-${ymd[2].padStart(2, "0")}-${ymd[1]}`;
+      }
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) {
+        return `${dmy[1].padStart(2, "0")}-${dmy[2].padStart(2, "0")}-${dmy[3]}`;
+      }
+      const digitsOnly = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+      if (digitsOnly) {
+        return `${digitsOnly[1]}-${digitsOnly[2]}-${digitsOnly[3]}`;
+      }
+      const d = new Date(s);
+      if (!Number.isNaN(d.getTime())) {
+        const day = String(d.getUTCDate()).padStart(2, "0");
+        const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const year = String(d.getUTCFullYear()).padStart(4, "0");
+        return `${day}-${month}-${year}`;
+      }
+      return s;
+    }
+
     function normalizeExcelDob(val) {
       if (val === undefined || val === null || val === "") return "";
       if (typeof val === "number" && typeof XLSX !== "undefined") {
         const parsed = XLSX.SSF?.parse_date_code?.(val);
         if (parsed && parsed.y && parsed.m && parsed.d) {
-          return `${String(parsed.y).padStart(4, "0")}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+          return `${String(parsed.d).padStart(2, "0")}-${String(parsed.m).padStart(2, "0")}-${String(parsed.y).padStart(4, "0")}`;
         }
       }
-      const s = String(val).trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (dmy) {
-        const day = dmy[1].padStart(2, "0");
-        const month = dmy[2].padStart(2, "0");
-        const year = dmy[3];
-        return `${year}-${month}-${day}`;
-      }
-      const d = new Date(s);
-      if (!Number.isNaN(d.getTime())) {
-        return d.toISOString().slice(0, 10);
-      }
-      return s;
+      return formatDobDisplay(val);
     }
+
+    window.__formatDobInput = (inputEl) => {
+      if (!inputEl) return;
+      const digits = String(inputEl.value || "").replace(/\D/g, "").slice(0, 8);
+      if (digits.length > 4) {
+        inputEl.value = `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        inputEl.value = `${digits.slice(0, 2)}-${digits.slice(2)}`;
+      } else {
+        inputEl.value = digits;
+      }
+    };
 
     const I18N = {
       en: {
@@ -1618,7 +1643,7 @@
       state.publicResult = null;
 
       const cleanAdm = (admissionNo || "").trim().toUpperCase();
-      const cleanDob = (dob || "").trim();
+      const cleanDob = formatDobDisplay(dob);
 
       if (!madrasaId || !cleanAdm || !cleanDob) {
         state.publicError = t("resultNotFound");
@@ -1636,7 +1661,7 @@
       const student = state.db.students.find(
         s => s.madrasaId === madrasaId &&
              s.admissionNo.trim().toUpperCase() === cleanAdm &&
-             s.dob === cleanDob
+             formatDobDisplay(s.dob) === cleanDob
       );
 
       if (!student) {
@@ -1703,7 +1728,7 @@
       const selectedMadrasaId = state.publicResult?.madrasa?.id || "";
       const selectedMadrasa = activeMadrasas.find(m => m.id === selectedMadrasaId) || null;
       const selectedAdm = state.publicResult?.student?.admissionNo || "";
-      const selectedDob = state.publicResult?.student?.dob || "";
+      const selectedDob = formatDobDisplay(state.publicResult?.student?.dob || "");
 
       return `
         <div class="min-h-screen flex flex-col result-portal-bg text-slate-100">
@@ -1758,7 +1783,7 @@
 
                   <div>
                     <label class="block text-xs font-semibold text-slate-200 mb-1.5">${t("dateOfBirth")}</label>
-                    <input id="pub-dob" type="date" required value="${selectedDob}" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium focus:ring-2 focus:ring-blue-400 outline-none" />
+                    <input id="pub-dob" type="text" inputmode="numeric" maxlength="10" required value="${selectedDob}" placeholder="DD-MM-YYYY" oninput="window.__formatDobInput(this)" class="w-full rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] font-medium focus:ring-2 focus:ring-blue-400 outline-none" />
                   </div>
 
                   <button type="submit" class="mt-2 w-full min-h-[46px] py-2.5 px-5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold text-sm shadow-md transition inline-flex items-center justify-center gap-2 cursor-pointer">
@@ -2243,7 +2268,7 @@
                         <td class="py-2.5 px-2.5 sm:px-4 font-bold text-emerald-800 whitespace-nowrap">${s.admissionNo}</td>
                         <td class="py-2.5 px-2.5 sm:px-4 min-w-[160px]">
                           <div class="font-bold text-slate-900">${s.fullName}</div>
-                          <div class="text-xs text-slate-500">DOB: ${s.dob} • ${s.fatherName || "-"}</div>
+                          <div class="text-xs text-slate-500">DOB: ${formatDobDisplay(s.dob)} • ${s.fatherName || "-"}</div>
                         </td>
                         ${isAllMadrasasMaster ? `<td class="py-2.5 px-2.5 sm:px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${md?.name || s.madrasaId}</td>` : ""}
                         <td class="py-2.5 px-2.5 sm:px-4 whitespace-nowrap">
@@ -3265,7 +3290,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Date of Birth *</label>
-                <input name="dob" type="date" required value="${st?.dob || ""}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
+                <input name="dob" type="text" inputmode="numeric" maxlength="10" required value="${formatDobDisplay(st?.dob || "")}" placeholder="DD-MM-YYYY" oninput="window.__formatDobInput(this)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base sm:text-sm min-h-[42px]" />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Class & Division *</label>
@@ -3326,6 +3351,7 @@
         const fd = new FormData(e.target);
         const obj = Object.fromEntries(fd.entries());
         obj.admissionNo = obj.admissionNo.trim().toUpperCase();
+        obj.dob = formatDobDisplay(obj.dob);
         obj.gender = normalizeGenderValue(obj.gender);
         obj.studentHajar = Number(obj.studentHajar) || 0;
 
@@ -4294,7 +4320,7 @@
           AdmissionNo: s.admissionNo,
           FullName: s.fullName,
           Gender: normalizeGenderValue(s.gender),
-          DOB: s.dob,
+          DOB: formatDobDisplay(s.dob),
           Class: s.className,
           Division: s.division,
           StudentHajar: Number(s.studentHajar) || 0,

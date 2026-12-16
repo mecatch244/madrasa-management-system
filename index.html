@@ -44,12 +44,93 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
       box-shadow: 0 24px 60px rgba(2, 8, 23, 0.55);
     }
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes logoFloatGlow {
+      0%, 100% {
+        transform: translateY(0);
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.28), 0 8px 20px rgba(2, 8, 23, 0.35);
+      }
+      50% {
+        transform: translateY(-5px);
+        box-shadow: 0 0 22px 4px rgba(251, 191, 36, 0.45), 0 12px 24px rgba(2, 8, 23, 0.4);
+      }
+    }
+    @keyframes reportReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes passBannerPulse {
+      0% {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-6px); }
+      36% { transform: translateX(6px); }
+      54% { transform: translateX(-4px); }
+      72% { transform: translateX(4px); }
+      88% { transform: translateX(-2px); }
+    }
+    .anim-card-enter {
+      animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .anim-logo-float {
+      animation: logoFloatGlow 3.6s ease-in-out infinite;
+    }
+    .anim-report-reveal {
+      animation: reportReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .anim-pass-banner {
+      animation: passBannerPulse 0.65s ease-out 0.15s both;
+    }
+    .anim-error-shake {
+      animation: errorShake 0.45s ease-in-out both;
+    }
     @media print {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
       body {
         background: #ffffff !important;
       }
       .no-print {
         display: none !important;
+      }
+      .anim-card-enter,
+      .anim-logo-float,
+      .anim-report-reveal,
+      .anim-pass-banner,
+      .anim-error-shake,
+      .print-only-container {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
       }
       .print-only-container {
         box-shadow: none !important;
@@ -1393,7 +1474,7 @@
       const logoUrl = getMadrasaLogoUrl(madrasa);
 
       return `
-        <div class="print-only-container bg-white text-slate-900 border border-slate-300 shadow-lg rounded-xl p-4 sm:p-7 w-full">
+        <div class="print-only-container anim-report-reveal bg-white text-slate-900 border border-slate-300 shadow-lg rounded-xl p-4 sm:p-7 w-full">
           ${isPublic ? `
             <div class="no-print mb-4 pb-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <button type="button" onclick="window.__clearPublicResult()" class="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer">
@@ -1512,7 +1593,7 @@
             </table>
           </div>
 
-          <div class="border-2 border-slate-900 py-2.5 px-4 text-center text-sm sm:text-base font-bold tracking-wide mb-8 ${isPass ? "text-emerald-700" : "text-rose-700"}">
+          <div class="border-2 border-slate-900 py-2.5 px-4 text-center text-sm sm:text-base font-bold tracking-wide mb-8 ${isPass ? "text-emerald-700 anim-pass-banner" : "text-rose-700"}">
             RESULT: ${isPass ? "PASSED" : "FAILED"}
           </div>
 
@@ -1648,9 +1729,9 @@
                 ${renderOfficialMarksheetCard(state.publicResult, true)}
               </div>
             ` : `
-              <div class="no-print w-full max-w-md rounded-2xl p-6 sm:p-8 result-card-panel">
+              <div class="no-print w-full max-w-md rounded-2xl p-6 sm:p-8 result-card-panel anim-card-enter">
                 <div class="flex flex-col items-center text-center">
-                  <div id="pub-card-logo" class="w-16 h-16 rounded-full bg-white text-slate-950 font-bold text-base flex items-center justify-center shadow-md border-2 border-amber-300/80 mb-3.5 p-1 overflow-hidden">
+                  <div id="pub-card-logo" class="anim-logo-float w-16 h-16 rounded-full bg-white text-slate-950 font-bold text-base flex items-center justify-center shadow-md border-2 border-amber-300/80 mb-3.5 p-1 overflow-hidden">
                     ${renderMadrasaLogoInner(selectedMadrasa, "MM")}
                   </div>
                   <h1 id="pub-card-madrasa-name" class="text-lg sm:text-xl font-bold text-white tracking-wide leading-snug">
@@ -1686,7 +1767,7 @@
                   </button>
 
                   ${state.publicError ? `
-                    <div class="mt-3 p-3 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-medium text-center">
+                    <div class="anim-error-shake mt-3 p-3 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs sm:text-sm font-medium text-center">
                       ${state.publicError}
                     </div>
                   ` : ""}
